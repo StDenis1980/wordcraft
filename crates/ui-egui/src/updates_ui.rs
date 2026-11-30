@@ -5,6 +5,7 @@ use crate::WordApp;
 /// The app the update check works on: the release, or a rebranded build pointed at its own
 /// repository (`crates/brand`), so it never offers or installs the release's downloads in place of
 /// its own.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn update_app() -> &'static craft::update::app::App {
     use wordcraft_engine::brand;
     static APP: std::sync::OnceLock<craft::update::app::App> = std::sync::OnceLock::new();
