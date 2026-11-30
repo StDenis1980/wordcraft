@@ -131,7 +131,7 @@ mod tests {
         let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Services::default());
         std::sync::Arc::make_mut(&mut a.session.doc.styles).default_chr.lang = Some("es-ES".into());
         a.run("file.options", json!({"pane": "proofing"})).unwrap();
-        let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 2400.0)).build_ui_state(
+        let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 2400.0)).build_ui_state(
             |ui, app: &mut WordApp| {
                 let ctx = ui.ctx().clone();
                 app.logic(&ctx);

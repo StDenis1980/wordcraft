@@ -98,7 +98,7 @@ mod tests {
     fn harness(dir: Option<std::path::PathBuf>) -> egui_kittest::Harness<'static, WordApp> {
         let services = Services { error_reports_dir: dir, ..Default::default() };
         let a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), services);
-        let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 1000.0)).build_ui_state(
+        let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 1000.0)).build_ui_state(
             |ui, app: &mut WordApp| {
                 let ctx = ui.ctx().clone();
                 app.logic(&ctx);
@@ -130,7 +130,7 @@ mod tests {
             let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), services);
             assert!(a.start_screen());
             assert!(!a.has_document(), "no document behind the Start screen");
-            let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 1000.0)).build_ui_state(
+            let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 1000.0)).build_ui_state(
                 |ui, app: &mut WordApp| {
                     let ctx = ui.ctx().clone();
                     app.logic(&ctx);

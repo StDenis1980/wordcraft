@@ -322,6 +322,7 @@ impl<'a> Exempt<'a> {
             || plain.contains('┬') || plain.contains('\u{2061}') // equation input (UnicodeMath), drawn as math
             || matches!(plain, "WordCraft" | "WordCraft User" | "Discord" | "https://" | "auto" | "I. II. III." | "i. ii. iii." | "I, II, III, …" | "i, ii, iii, …")
             || is_brand_text(plain)
+            || is_tinta_own_text(plain)
             || plain == "CONFIDENTIAL" // the watermark dialog's text: document content, kept as typed
             || plain == "Figure 1" // the caption dialog's sample: the label goes into the document as is
             || clock_text(plain) // the Date and Time preview: formatted from the clock
@@ -329,10 +330,22 @@ impl<'a> Exempt<'a> {
     }
 }
 
+/// Tinta Office: the Help tab's Feedback, Share and What's new labels, which their modules translate
+/// from their own tables (shared by every Tinta app) rather than the catalogs; a ribbon button may
+/// draw them over two lines.
+fn is_tinta_own_text(plain: &str) -> bool {
+    let own = [crate::tinta_feedback::BUTTON, crate::tinta_feedback::MENU, crate::tinta_share::MENU, crate::tinta_whats_new::MENU];
+    plain.chars().count() >= 4 && own.iter().any(|s| s.contains(plain))
+}
+
 /// What a rebranded build draws as is: its name, publisher and addresses, the default author
 /// name, and the About box's credit and copyright notice (kept in English, as the licence has it).
 fn is_brand_text(plain: &str) -> bool {
     use wordcraft_engine::brand;
+    // The About blurb's added lines (publisher, credit) follow its translated sentence in one text.
+    if plain.contains('\n') {
+        return brand::REBRANDED && plain.split('\n').filter(|l| !l.is_empty()).all(is_brand_text);
+    }
     brand::REBRANDED
         && (plain == brand::NAME
             || plain == format!("{} User", brand::NAME)

@@ -952,8 +952,11 @@ fn the_side_menu_links_fit_the_side_menu() {
     }
     for language in ["uk", "fr", "es", "en"] {
         let mut a = new_app();
-        a.ui.language = language.into();
-        let h = file_page(a, "home");
+        a.run("ui.language", json!({"value": language})).unwrap();
+        let mut h = file_page(a, "home");
+        // The Host the framework's own lookups read, over the embedded catalogs.
+        crate::i18n::embedded_host(&h.ctx);
+        crate::test_harness::frames(&mut h, 4);
         let lang = crate::i18n::Lang::from_pref(language);
         let about = h.get_by_label(crate::i18n::tr(lang, "About")).rect();
         let mut texts = Vec::new();

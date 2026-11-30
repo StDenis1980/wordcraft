@@ -816,6 +816,9 @@ fn run<S: AsRef<OsStr>>(args: &[S]) -> Result<(), Failure> {
         "validate" => run_validate(file.as_deref(), &rest),
         "mcp" => {
             let (roots, rest) = automation_roots("mcp", &rest)?;
+            // Tinta Office: a flag left without its list is refused first, wherever it stands, so
+            // the message names it even beside `--connect`.
+            let allow_commands = allow_commands_arg(&rest)?;
             // Refused with or without a value, before the option check, so `--connect=…` gets this refusal rather than
             // "unknown option": a bare trailing `--connect` must not slip past either.
             if rest.iter().any(|a| a == "--connect" || a.starts_with("--connect=")) {
@@ -823,7 +826,6 @@ fn run<S: AsRef<OsStr>>(args: &[S]) -> Result<(), Failure> {
             }
             validate_options("mcp", &rest, MCP_OPTIONS)?;
             // Shared rule 18 (#7124): an agent entry point never runs unconfined.
-            let allow_commands = allow_commands_arg(&rest)?;
             let Some(roots) = roots.filter(|r| !r.read_roots().is_empty() && !r.write_roots().is_empty()) else {
                 return Err(MCP_NEEDS_ROOTS.into());
             };

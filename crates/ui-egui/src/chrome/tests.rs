@@ -400,8 +400,10 @@ fn the_support_pill_fits_its_translated_label() {
     }
     let mut a = new_app();
     a.ui.show_discord = true;
-    a.ui.language = "uk".into();
+    a.run("ui.language", json!({"value": "uk"})).unwrap();
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 700.0)).build_ui_state(app_frame, a);
+    // The Host the framework's own lookups read, over the embedded catalogs.
+    crate::i18n::embedded_host(&h.ctx);
     crate::test_harness::frames(&mut h, 10);
     let pill = h.get_by_role_and_label(Role::Button, "Підтримка").rect();
     let mut text = None;
@@ -932,6 +934,8 @@ fn title_bar_discord_button_keeps_accent_fill_and_icon_contrast_in_wide_and_narr
         }
     }
 
+    // Tinta Office: a rebranded build's community button is its Support button, linking its own help.
+    let community = super::title_bar::community_label();
     for theme in ["light", "dark"] {
         for (width, expect_compact) in [(1440.0_f32, false), (520.0_f32, true)] {
             let mut a = new_app();
@@ -940,7 +944,7 @@ fn title_bar_discord_button_keeps_accent_fill_and_icon_contrast_in_wide_and_narr
             let mut h = crate::test_harness::builder().with_size(egui::vec2(width, 700.0)).build_ui_state(app_frame, a);
             crate::test_harness::frames(&mut h, 10);
 
-            let node = h.get_by_role_and_label(Role::Button, "Discord");
+            let node = h.get_by_role_and_label(Role::Button, community);
             let rect = node.rect();
             assert!(rect.is_positive(), "{theme} {width}: Discord button must be laid out");
             if expect_compact {
@@ -993,14 +997,14 @@ fn title_bar_discord_button_keeps_accent_fill_and_icon_contrast_in_wide_and_narr
 
             if !expect_compact {
                 let has_label = shapes.iter().any(|s| match s {
-                    egui::Shape::Text(t) => rect.expand(1.5).contains_rect(s.visual_bounding_rect()) && t.galley.text() == "Discord",
+                    egui::Shape::Text(t) => rect.expand(1.5).contains_rect(s.visual_bounding_rect()) && t.galley.text() == community,
                     _ => false,
                 });
                 assert!(has_label, "{theme} {width}: wide Discord pill must paint its \"Discord\" label");
             }
 
             // Clicking the button dispatches `ui.discord` and opens the community URL.
-            h.get_by_role_and_label(Role::Button, "Discord").click();
+            h.get_by_role_and_label(Role::Button, community).click();
             let mut opened = None;
             for _ in 0..4 {
                 crate::test_harness::step(&mut h);
@@ -1012,7 +1016,7 @@ fn title_bar_discord_button_keeps_accent_fill_and_icon_contrast_in_wide_and_narr
             }
             assert_eq!(
                 opened.as_deref(),
-                Some("https://discord.gg/artcraft"),
+                Some(wordcraft_engine::brand::SUPPORT),
                 "{theme} {width}: clicking the Discord button should open the community URL"
             );
         }
@@ -1046,6 +1050,7 @@ fn discord_icons_distinguish_title_bar_pill_and_ribbon_accent() {
         }
     }
 
+    let community = super::title_bar::community_label();
     for theme in ["light", "dark"] {
         let mut a = new_app();
         a.ui.show_discord = true;
@@ -1064,7 +1069,11 @@ fn discord_icons_distinguish_title_bar_pill_and_ribbon_accent() {
         collect_shapes(&h.output().shapes, &mut shapes);
 
         // 1. Title-bar button uses discordPill icon (single-ink text.on_strong).
-        let title_bar_node = h.get_by_role_and_label(Role::Button, "Discord");
+        // The title bar's button is the topmost of that name (the ribbon's Help tab has one too).
+        let title_bar_node = h
+            .query_all_by_role_and_label(Role::Button, community)
+            .min_by(|a, b| a.rect().top().total_cmp(&b.rect().top()))
+            .expect("the title bar's community button");
         let title_bar_rect = title_bar_node.rect();
         assert!(title_bar_rect.is_positive(), "{theme}: Title-bar Discord button must be laid out");
 
@@ -1080,11 +1089,16 @@ fn discord_icons_distinguish_title_bar_pill_and_ribbon_accent() {
         // 2. Ribbon Help › Community Discord button uses discord icon with class="accent".
         let ribbon_node = h
             .query_all_by_role(Role::Button)
-            .find(|n| n.accesskit_node().label().is_some_and(|l| l.contains("Discord")) && n.rect() != title_bar_rect)
+            .find(|n| n.accesskit_node().label().is_some_and(|l| l.contains(community)) && n.rect() != title_bar_rect)
             .expect("Ribbon Community Discord button");
         let ribbon_rect = ribbon_node.rect();
         assert!(ribbon_rect.is_positive(), "{theme}: Ribbon Community Discord button must be laid out");
 
+        // Tinta Office: a rebranded build shows no Discord mark; its ribbon Support button uses the
+        // plain help icon, so only the release's ribbon Discord icon is checked for accent ink.
+        if wordcraft_engine::brand::REBRANDED {
+            continue;
+        }
         let ribbon_icon_accent = shapes.iter().any(|s| match s {
             egui::Shape::Mesh(mesh) => {
                 let bounds = mesh.calc_bounds();

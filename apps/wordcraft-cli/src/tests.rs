@@ -400,7 +400,8 @@ fn allow_commands_needs_its_list() {
         assert!(e.contains("--allow-commands requires a list"), "{line:?}: {e}");
     }
     let e = run(&args(&["mcp", "--connect", "127.0.0.1:9", "--allow-commands", "format.*"])).unwrap_err().to_string();
-    assert!(e.contains("--allow-commands") && e.contains("running app"), "{e}");
+    // `--connect` itself is refused for now (#3695), so a list doesn't open it either.
+    assert!(e.contains("--connect is refused"), "{e}");
 }
 
 /// A fresh, empty folder for one test.

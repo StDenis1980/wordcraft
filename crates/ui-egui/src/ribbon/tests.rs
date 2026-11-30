@@ -482,7 +482,10 @@ fn ribbon_groups_fit_above_their_labels() {
 #[test]
 fn language_menu_reaches_every_language() {
     let app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Bonjour")), crate::Services::default());
-    let mut h = tab_harness(app, "Review");
+    // Tinta: the short list is longer (Spain's and Ukraine's languages), so the menu needs a taller window.
+    let mut app = app;
+    app.run("ui.tab", json!({"tab": "Review"})).unwrap();
+    let mut h = app_harness(app, vec2(2560.0, 1300.0));
     click_button(&mut h, "Language");
     fn item(label: &str) -> By<'_> {
         menu_row(label)

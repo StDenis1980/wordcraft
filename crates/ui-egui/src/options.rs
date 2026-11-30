@@ -368,7 +368,7 @@ impl PreferencesModel for OptionsModel<'_> {
                 // Tinta Office: error reports, with their consent and notices.
                 GroupSpec::new(
                     Some(tl!(crate::tinta_reports_ui::SECTION)),
-                    vec![custom("general.tintaReports", tl!(crate::tinta_reports_ui::CHECKBOX)).visible(crate::tinta_reports_ui::available(app))],
+                    vec![custom("general.tintaReports", tl!(crate::tinta_reports_ui::SECTION)).visible(crate::tinta_reports_ui::available(app))],
                 ),
             ],
         )

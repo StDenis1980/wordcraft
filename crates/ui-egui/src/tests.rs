@@ -2015,6 +2015,8 @@ fn title_and_account_buttons_work() {
     use egui_kittest::kittest::Queryable;
     let mut h = harness(app());
     h.run_steps(2);
+    // Tinta Office: the default author carries the build's name.
+    let default_author = format!("{} User", wordcraft_engine::brand::NAME);
     for (role, label) in [
         (Role::Switch, "AutoSave"),
         (Role::Button, "Save"),
@@ -2023,8 +2025,8 @@ fn title_and_account_buttons_work() {
         (Role::Button, "Undo History"),
         (Role::Button, "Customize Quick Access Toolbar"),
         (Role::Button, "Document1 \u{2014} Not saved"),
-        (Role::Button, "Discord"),
-        (Role::Button, "WordCraft User"),
+        (Role::Button, crate::chrome::title_bar::community_label()),
+        (Role::Button, default_author.as_str()),
     ] {
         assert!(h.query_by_role_and_label(role, label).is_some(), "title bar missing {role:?} {label:?}");
     }
@@ -2072,7 +2074,7 @@ fn title_and_account_buttons_work() {
     assert!(h.state().dialog_host.open_dialogs().is_empty());
     assert_eq!(h.state().title_stem(), long_name.trim());
 
-    h.get_by_role_and_label(Role::Button, "WordCraft User").click();
+    h.get_by_role_and_label(Role::Button, default_author.as_str()).click();
     h.run_steps(2);
     assert!(h.state().ui.backstage);
     assert_eq!(h.state().ui.backstage_page, "options");

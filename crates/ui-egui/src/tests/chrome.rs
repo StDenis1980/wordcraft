@@ -8,8 +8,6 @@ use craft::print::ui::Feedback;
 
 /// The title bar's search field.
 const SEARCH_NAME: &str = "Search commands and help";
-/// The title bar's community button.
-const DISCORD_TITLE_NAME: &str = "Discord";
 /// The community link of the File page's menu.
 const DISCORD_LINK_NAME: &str = "Discord community";
 
@@ -292,9 +290,17 @@ fn the_community_button_off_hides_the_backstage_discord_link_too() {
         a.ui.show_discord = show;
         let mut h = harness(a);
         h.run_steps(2);
-        assert_eq!(h.query_by_label(DISCORD_TITLE_NAME).is_some(), show, "show {show}: the title bar's community button follows the setting");
+        // Tinta Office: a rebranded build's button is its Support button.
+        let title_name = crate::chrome::title_bar::community_label();
+        assert_eq!(h.query_by_label(title_name).is_some(), show, "show {show}: the title bar's community button follows the setting");
         h.state_mut().run("ui.backstage", json!({"value": true})).unwrap();
         h.run_steps(2);
+        if wordcraft_engine::brand::REBRANDED {
+            // Tinta Office: the File page always links the build's own help, never ArtCraft's Discord.
+            assert!(h.query_by_label(DISCORD_LINK_NAME).is_none(), "show {show}: no Discord link in a rebranded build");
+            assert!(h.query_by_label("Get help and support").is_some(), "show {show}: the File page links help and support");
+            continue;
+        }
         assert_eq!(h.query_by_label(DISCORD_LINK_NAME).is_some(), show, "show {show}: the File page's link honors the same setting");
     }
 }
