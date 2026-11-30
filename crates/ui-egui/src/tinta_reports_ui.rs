@@ -20,7 +20,7 @@ pub(crate) const FORGET: &str = "Delete my reports from the server";
 pub(crate) const PENDING: &str = "Deletion requested: it completes the next time the app is online.";
 pub(crate) const FOLDER: &str = "Open the reports folder";
 
-fn available(app: &WordApp) -> bool {
+pub(crate) fn available(app: &WordApp) -> bool {
     app.services.error_reports_dir.is_some()
 }
 
@@ -55,12 +55,10 @@ pub(crate) fn first_start(app: &mut WordApp, ctx: &egui::Context) {
 }
 
 /// The section in File › Options › General.
-pub(crate) fn options(app: &mut WordApp, ui: &mut Ui, section: fn(&mut Ui, &str)) {
+pub(crate) fn options(app: &mut WordApp, ui: &mut Ui) {
     if !available(app) {
         return;
     }
-    ui.add_space(8.0);
-    section(ui, SECTION);
     let mut on = app.session.prefs.tinta_reports.consent == Some(true);
     if ui.checkbox(&mut on, tl!(CHECKBOX)).changed() {
         set(app, json!({"value": on}));

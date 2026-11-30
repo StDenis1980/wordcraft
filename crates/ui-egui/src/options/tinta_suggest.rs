@@ -6,12 +6,15 @@
 use egui::{RichText, Ui, vec2};
 use serde_json::{Value, json};
 
-use super::{note, section};
 use crate::WordApp;
+
+/// A small, faint line under the option (as the other Options notes).
+fn note(ui: &mut Ui, text: &str) {
+    ui.label(RichText::new(tl!(text)).small().weak());
+}
 
 /// The option, its notice, and while it is on the listed words with Send by email, Copy and Clear.
 pub(super) fn pane(app: &mut WordApp, ui: &mut Ui) {
-    section(ui, "Suggest my words");
     let mut on = app.session.prefs.tinta_suggest.enabled;
     if ui.checkbox(&mut on, tl!("Suggest my words for Tinta's dictionaries")).changed() {
         run(app, "review.suggestWords", json!({"value": on}));
@@ -121,7 +124,8 @@ mod tests {
     use serde_json::json;
 
     use super::STRINGS;
-    use crate::{Services, UiState, WordApp};
+    use crate::prefs::Prefs;
+    use crate::{Services, WordApp};
 
     fn harness() -> egui_kittest::Harness<'static, WordApp> {
         let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Services::default());
@@ -207,7 +211,7 @@ mod tests {
         a.run("file.options", json!({"addWords": ["tintareinicio"]})).unwrap();
         let saved = serde_json::to_vec(&a.prefs()).unwrap();
         let mut b = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Services::default());
-        b.apply_prefs(UiState::from_json(&saved).unwrap());
+        b.apply_prefs(serde_json::from_slice::<Prefs>(&saved).unwrap());
         assert!(b.session.prefs.tinta_suggest.enabled);
         assert_eq!(b.session.prefs.tinta_suggest.words.iter().map(|w| w.word.as_str()).collect::<Vec<_>>(), ["tintareinicio"]);
     }
