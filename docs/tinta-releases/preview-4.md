@@ -2,7 +2,7 @@
 
 > **Status:** 2026-11-17 · draft for the Preview 4 release (10 December 2026), version 0.18.1, with
 > the 16 November upstream sync · **Revision history:** 2026-11-16 created (changes from Preview 3,
-> 12 November, to #73); 2026-11-17 added the Tinta Office look (#75). Updated at each weekly sync until the freeze on 7 December.
+> 12 November, to #73); 2026-11-17 added the Tinta Office look (#75). Updated at each weekly sync until the freeze on 7 December; 2026-11-30 added the What's new window, Share Tinta Office and the fixes from testing the freeze build.
 
 Release notes for the GitHub release and the site, in Spanish, Ukrainian and English. Changes since
 Preview 3 (v0.15.1, 12 November 2026). Before publishing: build the Windows installers with
@@ -31,6 +31,9 @@ Novedades:
 - **Aspecto de Tinta Office:** los colores y la forma de los controles de Tinta Correo (gris suave
   con un toque azul, esquinas más redondas), en claro y oscuro; una opción en Archivo › Opciones › General vuelve al aspecto clásico.
 - Del proyecto original (WordCraft): muchas correcciones de diseño, portapapeles y desplazamiento.
+- **Novedades:** una ventana con lo nuevo de esta versión se abre la primera vez que inicia el programa, y
+  después cuando quiera desde Novedades.
+- **Compartir Tinta Office:** copia el enlace del sitio web para enviarlo a quien quiera probarla.
 
 Limitaciones conocidas: algunos documentos complejos de Word (gráficos y SmartArt editables, ciertas
 tablas flotantes) aún no se ven exactamente igual; la revisión ortográfica de catalán, gallego y
@@ -59,6 +62,9 @@ euskera necesita sus diccionarios (incluidos).
 - **Вигляд Tinta Office:** кольори й форма елементів як у Tinta Correo (м'який сірий з синім
   відтінком, заокругленіші кути), у світлій і темній темі; перемикач у «Файл › Параметри › Загальні» повертає класичний вигляд.
 - З основного проєкту (WordCraft): багато виправлень макета, буфера обміну й прокручування.
+- **«Що нового»:** вікно з новим у цій версії відкривається під час першого запуску, а далі — коли
+  захочете, командою «Що нового».
+- **Поділитися Tinta Office:** копіює посилання на сайт, щоб надіслати його тим, хто хоче спробувати.
 
 Відомі обмеження: деякі складні документи Word (редаговані діаграми й SmartArt, окремі плаваючі
 таблиці) ще виглядають не зовсім так само; перевірка правопису каталанською, галісійською й
@@ -85,6 +91,9 @@ What's new:
 - **Tinta Office look:** Tinta Correo's colours and control shapes (soft grey with a touch of blue,
   rounder corners), light and dark; an option in File › Options › General switches back to the classic look.
 - From the original project (WordCraft): many layout, clipboard and scrolling fixes.
+- **What's new:** a window with what is new in this version opens the first time the app starts, and
+  any time after from What's new.
+- **Share Tinta Office** copies the website's link, to send to anyone who would like to try it.
 
 Known limits: some complex Word documents (editable charts and SmartArt, some floating tables) don't
 look exactly the same yet; Catalan, Galician and Basque spelling needs their dictionaries (included).
