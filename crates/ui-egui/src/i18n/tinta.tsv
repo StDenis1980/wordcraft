@@ -1250,6 +1250,46 @@ ar	Tinta Office look	مظهر Tinta Office
 bg	Tinta Office look	Облик на Tinta Office
 bs	Tinta Office look	Izgled Tinta Office
 ca	Tinta Office look	Aspecte de Tinta Office
+ca-valencia	Support	Suport
+ca-valencia	Get help and support	Obtín ajuda i suport
+ca-valencia	A free, open-source word processor written from scratch in Rust.	Un processador de textos lliure i de codi obert, escrit des de zero en Rust.
+ca-valencia	Catalan	Català
+ca-valencia	Catalan (Valencian)	Català (valencià)
+ca-valencia	Galician	Gallec
+ca-valencia	Basque	Basc
+ca-valencia	Invoice (Spain)	Factura (Espanya)
+ca-valencia	Quote (Spain)	Pressupost (Espanya)
+ca-valencia	Formal letter (Spain)	Carta formal (Espanya)
+ca-valencia	CV (Spain)	Currículum (Espanya)
+ca-valencia	Suggest my words	Suggerir les meues paraules
+ca-valencia	Suggest my words for Tinta's dictionaries	Suggerir les meues paraules per als diccionaris de Tinta
+ca-valencia	Off by default. While it is on, the words you add to the dictionary are listed here with their language, on this computer only. Unless you also turn on sending them automatically, nothing is sent by itself: you review the list and email it to hola@tintaoffice.com.	Desactivat per defecte. Mentre està activat, les paraules que afegiu al diccionari es llisten aquí amb la seua llengua, només en este ordinador. Si no activeu també l'enviament automàtic, no s'envia res per si sol: reviseu la llista i l'envieu per correu a hola@tintaoffice.com.
+ca-valencia	Send them automatically	Envia-les automàticament
+ca-valencia	Off by default too. While it is on, the listed words in Spanish, Catalan, Galician, Basque and Ukrainian go once a day to report.tintaoffice.com (EU) with a random installation number; the server keeps only a fingerprint of it, never your IP address. A word joins Tinta's dictionaries once 5 installations (10 for Spanish) added it and Wiktionary lists it. Turning this off removes your words from the server's counts.	També desactivat per defecte. Mentre està activat, les paraules de la llista en castellà, català, gallec, basc i ucraïnés s'envien un cop al dia a report.tintaoffice.com (UE) amb un número d'instal·lació aleatori; el servidor només en guarda una empremta, mai la vostra adreça IP. Una paraula entra als diccionaris de Tinta quan l'han afegida 5 instal·lacions (10 per al castellà) i el Viccionari la recull. Desactivar-ho treu les vostres paraules dels recomptes del servidor.
+ca-valencia	sent	enviada
+ca-valencia	Removing your words from the server's counts…	S'estan traient les vostres paraules dels recomptes del servidor…
+ca-valencia	Only these words and their language are sent, never your documents; words with digits, @ or a capital inside are left out. Tinta Office uses them only to improve its dictionaries and deletes them within 12 months; your email address is used only to reply. To withdraw, turn this off (the list is deleted) and ask hola@tintaoffice.com to delete what you sent.	Només s'envien estes paraules i la seua llengua, mai els vostres documents; les paraules amb xifres, @ o una majúscula al mig no es recullen. Tinta Office les fa servir només per millorar els seus diccionaris i les elimina en un termini de 12 mesos; la vostra adreça de correu només s'utilitza per respondre-vos. Per retirar el consentiment, desactiveu l'opció (la llista s'elimina) i demaneu a hola@tintaoffice.com que esborre el que heu enviat.
+ca-valencia	No words listed yet.	Encara no hi ha paraules.
+ca-valencia	Send by email	Envia per correu
+ca-valencia	Copy the list	Copia la llista
+ca-valencia	Clear the list	Buida la llista
+ca-valencia	The email holds {n} of {total} words; send the rest next time, or copy the list.	El correu conté {n} de {total} paraules; envieu la resta la propera vegada o copieu la llista.
+ca-valencia	Send error reports automatically?	Voleu enviar informes d'errors automàticament?
+ca-valencia	When the app crashes or stops responding, it can send a report so the problem gets fixed without you writing to us. A report holds the app version, the system, the language, where in the code the error happened and the last lines of the technical log. Never the text of your documents, file names, folders, e-mail addresses or passwords.	Quan el programa falla o deixa de respondre, pot enviar un informe perquè el problema es corregisca sense que ens hàgiu d'escriure. L'informe conté la versió del programa, el sistema, l'idioma, el lloc del codi on s'ha produït l'error i les últimes línies del registre tècnic. Mai el text dels vostres documents, noms de fitxers, carpetes, adreces electròniques ni contrasenyes.
+ca-valencia	Reports go to Tinta Office (report.tintaoffice.com, stored in the EU) and are deleted after 90 days. You can change this at any time in File › Options › General and delete your reports from the server there. Details: tintaoffice.com/aviso-legal	Els informes van a Tinta Office (report.tintaoffice.com, emmagatzemats a la UE) i s'esborren als 90 dies. Podeu canviar-ho quan vulgueu a Fitxer › Opcions › General i esborrar-hi els vostres informes del servidor. Detalls: tintaoffice.com/aviso-legal
+ca-valencia	Yes, send reports	Sí, envia els informes
+ca-valencia	No	No
+ca-valencia	Error reports	Informes d'errors
+ca-valencia	Send error reports automatically	Envia els informes d'errors automàticament
+ca-valencia	Installation id: {id}	Identificador de la instal·lació: {id}
+ca-valencia	Delete my reports from the server	Esborra els meus informes del servidor
+ca-valencia	Deletion requested: it completes the next time the app is online.	Esborrament sol·licitat: es completarà la propera vegada que el programa tinga connexió.
+ca-valencia	Open the reports folder	Obri la carpeta d'informes
+ca-valencia	Aptos not installed	Aptos no instal·lat
+ca-valencia	This document uses Aptos, Word's default font, which isn't installed. Tinta Office can't include it, so another font stands in and lines and pages may break differently from Word. Click to download Aptos free from Microsoft, then restart Tinta Texto.	Este document fa servir Aptos, la lletra predeterminada del Word, que no està instal·lada. Tinta Office no la pot incloure, així que se'n fa servir una altra i les línies i les pàgines poden partir-se diferent que al Word. Feu clic per baixar Aptos gratis de Microsoft i després reinicieu Tinta Texto.
+ca-valencia	Lithuanian	Lituà
+ca-valencia	German (Switzerland)	Alemany (Suïssa)
+ca-valencia	Tinta Office look	Aspecte de Tinta Office
 cs	Tinta Office look	Vzhled Tinta Office
 da	Tinta Office look	Tinta Office-udseende
 de	Tinta Office look	Tinta-Office-Design
@@ -1267,6 +1307,46 @@ lt	Tinta Office look	Tinta Office išvaizda
 nl	Tinta Office look	Tinta Office-uiterlijk
 pl	Tinta Office look	Wygląd Tinta Office
 pt-br	Tinta Office look	Aparência do Tinta Office
+pt-pt	Support	Suporte
+pt-pt	Get help and support	Obter ajuda e suporte
+pt-pt	A free, open-source word processor written from scratch in Rust.	Um processador de texto gratuito e de código aberto, escrito do zero em Rust.
+pt-pt	Catalan	Catalão
+pt-pt	Catalan (Valencian)	Catalão (valenciano)
+pt-pt	Galician	Galego
+pt-pt	Basque	Basco
+pt-pt	Invoice (Spain)	Fatura (Espanha)
+pt-pt	Quote (Spain)	Orçamento (Espanha)
+pt-pt	Formal letter (Spain)	Carta formal (Espanha)
+pt-pt	CV (Spain)	Currículo (Espanha)
+pt-pt	Suggest my words	Sugerir as minhas palavras
+pt-pt	Suggest my words for Tinta's dictionaries	Sugerir as minhas palavras para os dicionários do Tinta
+pt-pt	Off by default. While it is on, the words you add to the dictionary are listed here with their language, on this computer only. Unless you also turn on sending them automatically, nothing is sent by itself: you review the list and email it to hola@tintaoffice.com.	Desativado por predefinição. Enquanto estiver ativado, as palavras que adicionar ao dicionário são listadas aqui com o respetivo idioma, só neste computador. A menos que ative também o envio automático, nada é enviado sozinho: reveja a lista e envie-a por e-mail para hola@tintaoffice.com.
+pt-pt	Send them automatically	Enviá-las automaticamente
+pt-pt	Off by default too. While it is on, the listed words in Spanish, Catalan, Galician, Basque and Ukrainian go once a day to report.tintaoffice.com (EU) with a random installation number; the server keeps only a fingerprint of it, never your IP address. A word joins Tinta's dictionaries once 5 installations (10 for Spanish) added it and Wiktionary lists it. Turning this off removes your words from the server's counts.	Também desativado por predefinição. Enquanto estiver ativado, as palavras listadas em espanhol, catalão, galego, basco e ucraniano vão uma vez por dia para report.tintaoffice.com (UE) com um número de instalação aleatório; o servidor guarda só uma impressão digital dele, nunca o seu endereço IP. Uma palavra entra nos dicionários do Tinta quando 5 instalações (10 para o espanhol) a adicionaram e o Wikcionário a regista. Desativar remove as suas palavras das contagens do servidor.
+pt-pt	sent	enviada
+pt-pt	Removing your words from the server's counts…	A remover as suas palavras das contagens do servidor…
+pt-pt	Only these words and their language are sent, never your documents; words with digits, @ or a capital inside are left out. Tinta Office uses them only to improve its dictionaries and deletes them within 12 months; your email address is used only to reply. To withdraw, turn this off (the list is deleted) and ask hola@tintaoffice.com to delete what you sent.	Só são enviadas estas palavras e o respetivo idioma, nunca os seus documentos; as palavras com algarismos, @ ou maiúscula no meio ficam de fora. O Tinta Office usa-as apenas para melhorar os seus dicionários e elimina-as no prazo de 12 meses; o seu endereço de e-mail é usado só para responder. Para retirar o consentimento, desative esta opção (a lista é eliminada) e peça a hola@tintaoffice.com que apague o que enviou.
+pt-pt	No words listed yet.	Ainda não há palavras.
+pt-pt	Send by email	Enviar por e-mail
+pt-pt	Copy the list	Copiar a lista
+pt-pt	Clear the list	Limpar a lista
+pt-pt	The email holds {n} of {total} words; send the rest next time, or copy the list.	O e-mail contém {n} de {total} palavras; envie as restantes da próxima vez ou copie a lista.
+pt-pt	Send error reports automatically?	Enviar relatórios de erros automaticamente?
+pt-pt	When the app crashes or stops responding, it can send a report so the problem gets fixed without you writing to us. A report holds the app version, the system, the language, where in the code the error happened and the last lines of the technical log. Never the text of your documents, file names, folders, e-mail addresses or passwords.	Quando a aplicação falha ou deixa de responder, pode enviar um relatório para que o problema seja corrigido sem que precise de nos escrever. O relatório contém a versão da aplicação, o sistema, o idioma, o ponto do código onde ocorreu o erro e as últimas linhas do registo técnico. Nunca o texto dos seus documentos, nomes de ficheiros, pastas, endereços de e-mail nem palavras-passe.
+pt-pt	Reports go to Tinta Office (report.tintaoffice.com, stored in the EU) and are deleted after 90 days. You can change this at any time in File › Options › General and delete your reports from the server there. Details: tintaoffice.com/aviso-legal	Os relatórios vão para a Tinta Office (report.tintaoffice.com, armazenados na UE) e são eliminados após 90 dias. Pode alterar isto a qualquer momento em Ficheiro › Opções › Geral e eliminar aí os seus relatórios do servidor. Detalhes: tintaoffice.com/aviso-legal
+pt-pt	Yes, send reports	Sim, enviar relatórios
+pt-pt	No	Não
+pt-pt	Error reports	Relatórios de erros
+pt-pt	Send error reports automatically	Enviar relatórios de erros automaticamente
+pt-pt	Installation id: {id}	ID da instalação: {id}
+pt-pt	Delete my reports from the server	Eliminar os meus relatórios do servidor
+pt-pt	Deletion requested: it completes the next time the app is online.	Eliminação pedida: fica concluída da próxima vez que a aplicação estiver ligada à Internet.
+pt-pt	Open the reports folder	Abrir a pasta de relatórios
+pt-pt	Aptos not installed	Aptos não instalada
+pt-pt	This document uses Aptos, Word's default font, which isn't installed. Tinta Office can't include it, so another font stands in and lines and pages may break differently from Word. Click to download Aptos free from Microsoft, then restart Tinta Texto.	Este documento usa o Aptos, a fonte predefinida do Word, que não está instalada. O Tinta Office não a pode incluir, por isso é usada outra fonte e as linhas e páginas podem quebrar de forma diferente do Word. Clique para transferir o Aptos gratuitamente da Microsoft e depois reinicie o Tinta Texto.
+pt-pt	Lithuanian	Lituano
+pt-pt	German (Switzerland)	Alemão (Suíça)
+pt-pt	Tinta Office look	Aspeto do Tinta Office
 ro	Tinta Office look	Aspect Tinta Office
 ru	Tinta Office look	Оформление Tinta Office
 sl	Tinta Office look	Videz Tinta Office

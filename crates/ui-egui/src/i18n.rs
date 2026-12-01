@@ -144,7 +144,7 @@ pub struct LangInfo {
 
 /// The languages WordCraft offers, when their catalogs are embedded. English first: it is the
 /// fallback and the source language.
-pub static LANGUAGES: [LangInfo; 33] = [
+pub static LANGUAGES: [LangInfo; 35] = [
     LangInfo { code: "en", prefer_hans: false, editing_lang: None },
     // Simplified Chinese; `zh`, `zh-CN`, `zh-SG` and `zh-Hans-*` resolve here (the crate's matching).
     LangInfo { code: "zh-hans", prefer_hans: true, editing_lang: None },
@@ -157,9 +157,13 @@ pub static LANGUAGES: [LangInfo; 33] = [
     // No fixed editing language: new documents are written in the region's Spanish
     // (`Session::region_spanish`), like English.
     LangInfo { code: "es", prefer_hans: false, editing_lang: None },
-    // Brazilian Portuguese; `pt-BR` and `pt-BR-*` resolve here. Plain `pt` and `pt-PT` have no
-    // catalog yet (the European vocabulary differs), so they stay in English ([`lang_from_tag`]).
+    // Brazilian Portuguese; `pt-BR` and `pt-BR-*` resolve here.
     LangInfo { code: "pt-br", prefer_hans: false, editing_lang: Some("pt-BR") },
+    // Tinta Office: European Portuguese, for Vilna OS. Its catalogs are in this fork's craft-i18n
+    // (AI-made, not yet reviewed by a native speaker). `pt`, `pt-PT` and every other non-Brazilian
+    // Portuguese locale resolve here ([`lang_from_tag`]). WordCraft has no European Portuguese
+    // dictionary yet, so new documents keep the default language.
+    LangInfo { code: "pt-pt", prefer_hans: false, editing_lang: None },
     // Serbian, Cyrillic script (the default per BCP 47 when no script is given); `sr`, `sr-RS`,
     // `sr-Cyrl-*` resolve here.
     LangInfo { code: "sr", prefer_hans: false, editing_lang: None },
@@ -210,6 +214,9 @@ pub static LANGUAGES: [LangInfo; 33] = [
     // (StDenis1980/craft-i18n, offered upstream too). `ca-ES`, `ca-AD`, `ca-ES-valencia`, `gl-ES`,
     // `eu-ES` … resolve here.
     LangInfo { code: "ca", prefer_hans: false, editing_lang: Some("ca-ES") },
+    // Tinta Office: Valencian, for Vilna OS (AI-made, not yet reviewed by a native speaker);
+    // `ca_ES@valencia`, `ca-ES-valencia` and `ca-valencia` resolve here ([`lang_from_tag`]).
+    LangInfo { code: "ca-valencia", prefer_hans: false, editing_lang: Some("ca-ES-valencia") },
     LangInfo { code: "gl", prefer_hans: false, editing_lang: Some("gl-ES") },
     LangInfo { code: "eu", prefer_hans: false, editing_lang: Some("eu-ES") },
     // Bosnian, Latin script; `bs`, `bs-BA`, `bs_BA.UTF-8` and `bs-Latn-BA` resolve here. Cyrillic
@@ -348,20 +355,31 @@ pub fn normalize_pref(pref: &str) -> Option<&'static str> {
     Lang::from_code(pref).map(Lang::code)
 }
 
-/// Portuguese other than Brazil's (`pt`, `pt-PT`, `pt_AO.UTF-8`): WordCraft has no catalog for
-/// it (the European vocabulary differs), so it stays English rather than falling to `pt-br` as the
-/// crate's matching would.
+/// Portuguese other than Brazil's (`pt`, `pt-PT`, `pt_AO.UTF-8`): Tinta Office's European
+/// Portuguese catalog (`pt-pt`), rather than `pt-br` as the crate's matching would pick for `pt`.
 fn non_brazilian_portuguese(tag: &str) -> bool {
     let tag = tag.trim().to_ascii_lowercase();
     let mut parts = tag.split(['.', '@']).next().unwrap_or("").split(['-', '_']);
     parts.next() == Some("pt") && !parts.any(|p| p == "br")
 }
 
+/// Valencian as glibc (`ca_ES.UTF-8@valencia`) or BCP 47 (`ca-ES-valencia`) names it. The crate's
+/// matching drops a glibc modifier and has no variant fallback, so it would pick Catalan.
+fn valencian(tag: &str) -> bool {
+    let tag = tag.trim().to_ascii_lowercase();
+    let (base, modifier) = tag.split_once('@').map_or((tag.as_str(), ""), |(b, m)| (b, m));
+    let mut parts = base.split('.').next().unwrap_or("").split(['-', '_']);
+    parts.next() == Some("ca") && (modifier.split('.').next() == Some("valencia") || parts.any(|p| p == "valencia"))
+}
+
 /// The registered language for a locale tag such as `ja_JP.UTF-8` or `zh-Hant-TW`; `None` when
 /// there is no catalog for it. `C`/`POSIX` mean English.
 pub fn lang_from_tag(tag: &str) -> Option<Lang> {
     if non_brazilian_portuguese(tag) {
-        return None;
+        return Lang::from_code("pt-pt");
+    }
+    if valencian(tag) {
+        return Lang::from_code("ca-valencia");
     }
     I18N.match_tag(tag).and_then(|lang| Lang::from_code(I18N.code(lang)))
 }
