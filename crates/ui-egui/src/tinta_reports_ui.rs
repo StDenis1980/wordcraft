@@ -54,34 +54,50 @@ pub(crate) fn first_start(app: &mut WordApp, ctx: &egui::Context) {
     });
 }
 
-/// The section in File › Options › General.
+/// The section in File › Options › General. The page lays its rows out twice a frame (measure,
+/// then paint), so everything here is a framework widget: plain egui widgets would clash with
+/// their own ids.
 pub(crate) fn options(app: &mut WordApp, ui: &mut Ui) {
+    use craft::ui::buttons::Button;
+    use craft::ui::choice::Checkbox;
+    use craft::ui::contract::{Bind, Props as _, Show, ShowContainer};
+    use craft::ui::display::{Shade, Text};
+    use craft::ui::layout_components::Row;
+    use craft::ui::style::TypeRole;
     if !available(app) {
         return;
     }
-    let mut on = app.session.prefs.tinta_reports.consent == Some(true);
-    if ui.checkbox(&mut on, tl!(CHECKBOX)).changed() {
-        set(app, json!({"value": on}));
-    }
-    ui.label(RichText::new(tl!(WHAT)).small().weak());
-    ui.label(RichText::new(tl!(RIGHTS)).small().weak());
+    let faint = |ui: &mut Ui, text: &str| {
+        Text::new(text.to_string()).role(TypeRole::Caption).shade(Shade::Faint).show(ui);
+    };
+    let on = app.session.prefs.tinta_reports.consent == Some(true);
+    let out = Checkbox::new(Bind::given(on)).label(tl!(CHECKBOX)).show(ui);
+    let mut change = out.value().map(|v| json!({"value": *v}));
+    faint(ui, tl!(WHAT));
+    faint(ui, tl!(RIGHTS));
     let p = app.session.prefs.tinta_reports.clone();
     if !p.install_id.is_empty() {
-        ui.label(RichText::new(crate::i18n::fmt(tl!(ID), &[("id", &p.install_id)])).small().monospace());
+        faint(ui, &crate::i18n::fmt(tl!(ID), &[("id", &p.install_id)]));
     }
-    ui.horizontal(|ui| {
-        if ui.add_enabled(!p.install_id.is_empty(), egui::Button::new(tl!(FORGET))).clicked() {
-            set(app, json!({"forget": true}));
+    let folder = app.services.error_reports_dir.clone();
+    let mut open_folder = false;
+    Row::new().id_salt("tinta_reports_buttons").show(ui, |ui, _| {
+        if Button::new(tl!(FORGET)).enabled(!p.install_id.is_empty()).show(ui).clicked() {
+            change = Some(json!({"forget": true}));
         }
-        if let Some(dir) = app.services.error_reports_dir.clone()
-            && ui.button(tl!(FOLDER)).clicked()
-        {
-            let _ = std::fs::create_dir_all(&dir);
-            app.canvas.open_url = Some(format!("file://{}", dir.display()));
+        if folder.is_some() && Button::new(tl!(FOLDER)).show(ui).clicked() {
+            open_folder = true;
         }
     });
     if p.forget_pending.is_some() {
-        ui.label(RichText::new(tl!(PENDING)).small().weak());
+        faint(ui, tl!(PENDING));
+    }
+    if let Some(params) = change {
+        set(app, params);
+    }
+    if open_folder && let Some(dir) = folder {
+        let _ = std::fs::create_dir_all(&dir);
+        app.canvas.open_url = Some(format!("file://{}", dir.display()));
     }
 }
 
