@@ -37,6 +37,7 @@ pub const TABLE: &[(&str, Class)] = &[
     ("brand", Class::Standalone),
     // Reads the brand for the settings folder name.
     ("control-key", Class::Layer(1)),
+    ("validate", Class::Standalone),
     ("doc", Class::Layer(1)),
     ("fonts", Class::Layer(1)),
     ("layout", Class::Layer(2)),
