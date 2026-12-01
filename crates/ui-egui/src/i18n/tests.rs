@@ -34,8 +34,8 @@ fn frame(ctx: &egui::Context, app: &mut crate::WordApp) {
     ctx.run_ui(egui::RawInput::default(), |ui| app.logic(ui.ctx())).drop_without_applying_deltas();
 }
 
-/// WordCraft's own rules over the system's locale tags: Portuguese other than Brazil's stays
-/// English, and the first supported tag of the user's list wins. Matching a tag to a locale is
+/// WordCraft's own rules over the system's locale tags: Portuguese other than Brazil's takes
+/// Tinta's European catalog, and the first supported tag of the user's list wins. Matching a tag to a locale is
 /// craft-i18n's.
 #[test]
 fn system_locales_map_to_languages() {
@@ -43,9 +43,10 @@ fn system_locales_map_to_languages() {
     let cases = [
         ("pt-BR", Some(lang("pt-br"))),
         ("pt_BR.UTF-8", Some(lang("pt-br"))),
-        ("pt", None),
-        ("pt-PT", None),
-        ("pt_AO.UTF-8", None),
+        // Tinta Office: every non-Brazilian Portuguese takes the European catalog.
+        ("pt", Some(lang("pt-pt"))),
+        ("pt-PT", Some(lang("pt-pt"))),
+        ("pt_AO.UTF-8", Some(lang("pt-pt"))),
         ("fr-FR", Some(lang("fr"))),
         ("C", Some(Lang::EN)),
         (UNSUPPORTED, None),
@@ -54,7 +55,7 @@ fn system_locales_map_to_languages() {
     for (tag, expected) in cases {
         assert_eq!(lang_from_tag(tag), expected, "locale {tag}");
     }
-    assert_eq!(first_supported(["pt-PT", "fr-FR"]), Some(lang("fr")), "European Portuguese is skipped, not matched to Brazil's");
+    assert_eq!(first_supported(["pt-PT", "fr-FR"]), Some(lang("pt-pt")), "European Portuguese is not matched to Brazil's");
     assert_eq!(first_supported([UNSUPPORTED, "de-DE"]), Some(lang("de")));
     assert_eq!(first_supported([]), None);
     // `auto` follows the system, which is English under test.
@@ -131,6 +132,8 @@ fn the_language_setting_is_a_ui_command_and_persists() {
 const LOCALES: &[(&str, &[&str], Option<&str>)] = &[
     ("uk", &["uk", "uk-UA", "uk_UA.UTF-8"], None),
     ("pt-br", &["pt-BR", "pt_BR.UTF-8"], None),
+    ("pt-pt", &["pt-PT", "pt_PT.UTF-8", "pt"], Some("Português (Portugal)")),
+    ("ca-valencia", &["ca_ES.UTF-8@valencia", "ca_ES@valencia", "ca-ES-valencia", "ca-valencia"], Some("Valencià")),
     ("sr", &["sr", "sr-RS", "sr-Cyrl-RS"], None),
     ("sr-latn", &["sr-Latn-RS", "sr-Latn"], None),
     ("cs", &["cs", "cs-CZ", "cs_CZ.UTF-8"], None),
@@ -252,6 +255,7 @@ fn the_editing_languages_are_the_ones_wordcraft_can_proof() {
             ("tr", "tr-TR"),
             ("it", "it-IT"),
             ("ca", "ca-ES"),
+            ("ca-valencia", "ca-ES-valencia"),
             ("gl", "gl-ES"),
             ("eu", "eu-ES")
         ]
@@ -572,13 +576,13 @@ fn spain_and_ukraine_interfaces_write_new_documents_in_their_language() {
     }
 }
 
-/// Tinta Office: Spain's co-official languages are offered, follow their system locales (Valencian
-/// included) and name themselves in the language picker.
+/// Tinta Office: Spain's co-official languages are offered, follow their system locales (Valencian has
+/// its own catalog, see below) and name themselves in the language picker.
 #[test]
 fn catalan_galician_and_basque_locales_pick_their_interface() {
     needs_catalogs!();
     for (code, tags, name) in [
-        ("ca", &["ca", "ca-ES", "ca_ES.UTF-8", "ca-AD", "ca-ES-valencia"][..], "Català"),
+        ("ca", &["ca", "ca-ES", "ca_ES.UTF-8", "ca-AD"][..], "Català"),
         ("gl", &["gl", "gl-ES", "gl_ES.UTF-8"][..], "Galego"),
         ("eu", &["eu", "eu-ES", "eu_ES.UTF-8"][..], "Euskara"),
     ] {
@@ -592,4 +596,17 @@ fn catalan_galician_and_basque_locales_pick_their_interface() {
         assert_ne!(tr(l, "Get help and support"), "Get help and support", "{code} has the fork's rows");
     }
     assert_eq!(first_supported([UNSUPPORTED, "eu-ES", "es-ES"]), Some(lang("eu")));
+}
+
+/// Tinta Office: Valencian has its own catalog, while plain Catalan locales keep Catalan.
+#[test]
+fn valencian_locales_pick_valencian() {
+    needs_catalogs!();
+    let va = lang("ca-valencia");
+    assert_eq!(lang_from_tag("CA-es-VALENCIA"), Some(va));
+    for tag in ["ca", "ca-ES", "ca_ES.UTF-8", "ca-AD"] {
+        assert_eq!(lang_from_tag(tag), Some(lang("ca")), "{tag}");
+    }
+    assert_ne!(tr(va, "Save"), tr(lang("ca"), "Save"), "Valencian's own wording");
+    assert_ne!(tr(lang("pt-pt"), "Save"), tr(lang("pt-br"), "Save"), "Portugal's own wording");
 }

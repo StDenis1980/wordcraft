@@ -187,9 +187,39 @@ mod tests {
         let _ = h.get_by_label(PENDING);
     }
 
-    const LANGS: [&str; 30] = [
-        "zh-hans", "zh-hant", "ja", "ko", "uk", "es", "pt-br", "sr", "sr-latn", "pl", "cs", "et", "de", "ru", "tr", "it", "hu", "fr", "bg", "vi",
-        "sv", "hr", "nl", "da", "ro", "sl", "ca", "gl", "eu", "lt",
+    const LANGS: [&str; 32] = [
+        "zh-hans",
+        "zh-hant",
+        "ja",
+        "ko",
+        "uk",
+        "es",
+        "pt-br",
+        "sr",
+        "sr-latn",
+        "pl",
+        "cs",
+        "et",
+        "de",
+        "ru",
+        "tr",
+        "it",
+        "hu",
+        "fr",
+        "bg",
+        "vi",
+        "sv",
+        "hr",
+        "nl",
+        "da",
+        "ro",
+        "sl",
+        "ca",
+        "ca-valencia",
+        "gl",
+        "eu",
+        "lt",
+        "pt-pt",
     ];
 
     /// Every string is translated in every language the app offers.
