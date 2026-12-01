@@ -110,6 +110,7 @@ edit.pasteAllClipboard	changes_document,reads_document
 edit.pasteClipboardItem	changes_document,reads_document
 edit.pasteFormat	changes_document,reads_document
 edit.pasteMerge	changes_document,reads_document
+edit.pasteNestedTable	changes_document,reads_document
 edit.pasteSpecial	changes_document,reads_document
 edit.pasteText	changes_document,reads_document
 edit.redo	reads_document
@@ -516,6 +517,8 @@ shape.effects	changes_document,reads_document
 shape.fill	changes_document,reads_document
 shape.link	changes_document,reads_document
 shape.outline	changes_document,reads_document
+shape.rotation	changes_document,reads_document
+shape.size	changes_document,reads_document
 shape.textDirection	changes_document,reads_document
 smartArt.addShape	changes_document,reads_document
 smartArt.colors	changes_document,reads_document
