@@ -1,11 +1,11 @@
-//! Tinta Office: the "What's new in Preview 4" window. The desktop app turns it on with its
+//! Tinta Office: the "What's new in Preview 5" window. The desktop app turns it on with its
 //! settings folder ([`enable`]); it then opens by itself once, the first time this release starts
 //! (a small file in that folder remembers it, [`SEEN_FILE`]), and again whenever the What's new
 //! command asks ([`request`]). Close, Esc or a click outside closes it. Without [`enable`]
 //! (upstream's builds, tests, the web, the command line) it never opens, and the command says so.
 //!
 //! The same file lives in all five Tinta apps, each with its own list, written from that app's
-//! release notes (`docs/tinta-releases/preview-4.md`). Its strings are translated here, not in the
+//! release notes (`docs/tinta-releases/`). Its strings are translated here, not in the
 //! shared catalogues, so syncing with upstream never conflicts: the list in Spanish and Ukrainian,
 //! as the notes are (Catalan, Galician and Basque read the Spanish list), the title and buttons in
 //! every interface language Tinta ships; anything else reads English.
@@ -17,7 +17,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use egui::{Align, Color32, CornerRadius, FontId, Frame, Id, Layout, Margin, RichText, Sense, Stroke, pos2, vec2};
 
 /// The release this list describes. A later release's list opens by itself once again.
-pub const RELEASE: &str = "preview-4";
+pub const RELEASE: &str = "preview-5";
 /// In the settings folder: the release whose list already opened by itself.
 pub const SEEN_FILE: &str = "tinta-whats-new.txt";
 /// The app the list is about.
@@ -329,22 +329,19 @@ fn base(lang: &str) -> String {
 const EN: List = List {
     intro: "A test version: work on copies of your documents.",
     items: &[
-        ("Fit One Page", "Layout ▸ Page Setup shrinks the text and spacing a little so a document that just runs over one page fits on it."),
+        ("New interface foundation", "The ribbon, dialogs and panes now run on the original project's new shared interface framework."),
         (
-            "Word documents closer to the original",
-            "Tables continued on the next page, their borders and minimum row heights, list numbers, superscript in older documents and small caps look as they do in Word.",
+            "Page layout",
+            "Table rows split across pages stay inside the page, newspaper columns keep a paragraph's last lines together, and no empty page appears before a new section.",
         ),
-        ("Document properties", "The language, status, identifier and version are kept when you save."),
-        ("Markdown files (.md)", "A view to edit the source text."),
         (
-            "Paste and scrolling",
-            "Paste respects what another program left on the clipboard; scrolling speed can be set for the mouse and the touchpad.",
+            "Copy and paste",
+            "Tables keep their structure; a table pasted into a cell adds rows or fills the cells; text boxes and frames copy too; pictures fit the cell or column they go in.",
         ),
-        ("Languages", "A Bosnian interface; Czech and Romanian hyphenation with the extra dictionary pack."),
-        (
-            "Tinta Office look",
-            "Tinta Correo's colours and control shapes, light and dark; File › Options › General switches back to the classic look.",
-        ),
+        ("Shapes", "Format Shape has Line and Layout settings for shapes and text boxes."),
+        ("Spelling", "Separate custom dictionary files (custom.dic) can be used."),
+        ("PDF export", "Tracked changes keep their colours in the PDF."),
+        ("Typing", "After Backspace, what you type keeps the formatting of the deleted character."),
     ],
 };
 
@@ -353,24 +350,21 @@ const ES: List = List {
     intro: "Versión de prueba: úsela con copias de sus documentos.",
     items: &[
         (
-            "Ajustar a una página",
-            "Disposición ▸ Configurar página reduce un poco la letra y el espaciado para que un documento que se pasa de una página quepa en una.",
+            "Nueva base de la interfaz",
+            "La cinta de opciones, los cuadros de diálogo y los paneles funcionan ahora sobre el nuevo marco de interfaz compartido del proyecto original.",
         ),
         (
-            "Documentos de Word más fieles",
-            "Las tablas que siguen en otra página, sus bordes y sus filas de altura mínima, los números de las listas, el superíndice de los documentos antiguos y las versalitas quedan como en Word.",
+            "Diseño de página",
+            "Las filas de tabla divididas entre páginas no se salen de la página, las columnas de periódico mantienen juntas las últimas líneas de un párrafo y ya no aparece una página vacía antes de una sección nueva.",
         ),
-        ("Propiedades del documento", "El idioma, el estado, el identificador y la versión se conservan al guardar."),
-        ("Archivos Markdown (.md)", "Una vista para editar el texto fuente."),
         (
-            "Pegar y desplazarse",
-            "Pegar respeta lo que otro programa dejó en el portapapeles; la velocidad de desplazamiento se ajusta para el ratón y el panel táctil.",
+            "Copiar y pegar",
+            "Las tablas conservan su estructura; una tabla pegada en una celda añade filas o rellena las celdas; también se copian cuadros de texto y marcos; las imágenes se ajustan a la celda o columna donde van.",
         ),
-        ("Idiomas", "Interfaz en bosnio; separación silábica en checo y rumano con el paquete de diccionarios adicionales."),
-        (
-            "Aspecto de Tinta Office",
-            "Los colores y la forma de los controles de Tinta Correo, en claro y oscuro; Archivo › Opciones › General vuelve al aspecto clásico.",
-        ),
+        ("Formas", "Formato de forma tiene ajustes de Línea y Diseño para formas y cuadros de texto."),
+        ("Ortografía", "Se pueden usar archivos de diccionario personalizado sueltos (custom.dic)."),
+        ("Exportar a PDF", "Los cambios marcados conservan sus colores en el PDF."),
+        ("Escritura", "Tras Retroceso, lo que escribe conserva el formato del carácter borrado."),
     ],
 };
 
@@ -378,29 +372,23 @@ const ES: List = List {
 const UK: List = List {
     intro: "Тестова версія: працюйте з копіями документів.",
     items: &[
+        ("Нова основа інтерфейсу", "Стрічка, діалоги й панелі тепер працюють на новому спільному інтерфейсному каркасі оригінального проєкту."),
         (
-            "Вмістити на одну сторінку",
-            "«Макет ▸ Параметри сторінки» трохи зменшує шрифт і інтервали, щоб документ, який ледь виходить за сторінку, вмістився на одній.",
+            "Розмітка сторінок",
+            "Рядки таблиці, розділені між сторінками, не виходять за межі сторінки, газетні колонки тримають разом останні рядки абзацу, а перед новим розділом більше не з'являється порожня сторінка.",
         ),
         (
-            "Документи Word ближчі до оригіналу",
-            "Таблиці, що переходять на наступну сторінку, їхні межі й рядки з мінімальною висотою, номери списків, верхній індекс у старих документах і малі великі літери виглядають як у Word.",
+            "Копіювання і вставлення",
+            "Таблиці зберігають структуру; таблиця, вставлена в клітинку, додає рядки або заповнює клітинки; копіюються й текстові поля та рамки; малюнки підлаштовуються під клітинку чи колонку, куди їх вставлено.",
         ),
-        ("Властивості документа", "Мова, стан, ідентифікатор і версія зберігаються, коли ви зберігаєте файл."),
-        ("Файли Markdown (.md)", "Режим редагування вихідного тексту."),
-        (
-            "Вставлення й прокручування",
-            "Вставлення враховує, що інша програма поклала в буфер обміну; швидкість прокручування налаштовується окремо для миші й тачпада.",
-        ),
-        ("Мови", "Інтерфейс боснійською; перенесення слів чеською й румунською з додатковим пакетом словників."),
-        (
-            "Вигляд Tinta Office",
-            "Кольори й форма елементів як у Tinta Correo, у світлій і темній темі; перемикач у «Файл › Параметри › Загальні» повертає класичний вигляд.",
-        ),
+        ("Фігури", "У форматі фігури є параметри лінії й макета для фігур і текстових полів."),
+        ("Правопис", "Можна підключати окремі файли власного словника (custom.dic)."),
+        ("Експорт у PDF", "Виправлення зберігають свої кольори в PDF."),
+        ("Введення", "Після Backspace введений текст зберігає форматування видаленого символу."),
     ],
 };
 
-pub const TITLE: &str = "What's new in Preview 4";
+pub const TITLE: &str = "What's new in Preview 5";
 pub const CLOSE: &str = "Close";
 /// The command's name in menus and on buttons.
 pub const MENU: &str = "What's new";
@@ -426,19 +414,19 @@ pub fn tr(lang: &str, text: &'static str) -> &'static str {
 
 /// Each language's translations, in the order of [`STRINGS`].
 const TRANSLATIONS: &[(&str, [&str; 3])] = &[
-    ("es", ["Novedades de la vista previa 4", "Cerrar", "Novedades"]),
-    ("ca", ["Novetats de la vista prèvia 4", "Tanca", "Novetats"]),
-    ("gl", ["Novidades da vista previa 4", "Pechar", "Novidades"]),
-    ("eu", ["4. aurrebistako berrikuntzak", "Itxi", "Berrikuntzak"]),
-    ("uk", ["Що нового в попередній версії 4", "Закрити", "Що нового"]),
-    ("it", ["Novità dell'anteprima 4", "Chiudi", "Novità"]),
-    ("fr", ["Nouveautés de la préversion 4", "Fermer", "Nouveautés"]),
-    ("de", ["Neu in Vorschau 4", "Schließen", "Neuigkeiten"]),
-    ("pl", ["Co nowego w wersji zapoznawczej 4", "Zamknij", "Co nowego"]),
-    ("ro", ["Noutăți în versiunea de previzualizare 4", "Închide", "Noutăți"]),
-    ("cs", ["Novinky v náhledové verzi 4", "Zavřít", "Novinky"]),
-    ("lt", ["Kas naujo 4-ojoje peržiūros versijoje", "Uždaryti", "Kas naujo"]),
-    ("pt-pt", ["Novidades da versão de antevisão 4", "Fechar", "Novidades"]),
+    ("es", ["Novedades de la vista previa 5", "Cerrar", "Novedades"]),
+    ("ca", ["Novetats de la vista prèvia 5", "Tanca", "Novetats"]),
+    ("gl", ["Novidades da vista previa 5", "Pechar", "Novidades"]),
+    ("eu", ["5. aurrebistako berrikuntzak", "Itxi", "Berrikuntzak"]),
+    ("uk", ["Що нового в попередній версії 5", "Закрити", "Що нового"]),
+    ("it", ["Novità dell'anteprima 5", "Chiudi", "Novità"]),
+    ("fr", ["Nouveautés de la préversion 5", "Fermer", "Nouveautés"]),
+    ("de", ["Neu in Vorschau 5", "Schließen", "Neuigkeiten"]),
+    ("pl", ["Co nowego w wersji zapoznawczej 5", "Zamknij", "Co nowego"]),
+    ("ro", ["Noutăți în versiunea de previzualizare 5", "Închide", "Noutăți"]),
+    ("cs", ["Novinky v náhledové verzi 5", "Zavřít", "Novinky"]),
+    ("lt", ["Kas naujo 5-ojoje peržiūros versijoje", "Uždaryti", "Kas naujo"]),
+    ("pt-pt", ["Novidades da versão de antevisão 5", "Fechar", "Novidades"]),
 ];
 
 #[cfg(test)]
@@ -472,7 +460,7 @@ mod tests {
         assert!(remember(&dir));
         assert!(seen(&dir));
         // An older release's mark: the new list is due again.
-        assert!(std::fs::write(dir.join(SEEN_FILE), "preview-3").is_ok());
+        assert!(std::fs::write(dir.join(SEEN_FILE), "preview-4").is_ok());
         assert!(!seen(&dir));
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -492,7 +480,7 @@ mod tests {
 
     #[test]
     fn the_window_draws_in_every_language() {
-        for lang in ["en", "es", "ca-valencia", "gl", "eu", "uk", "it", "fr", "de", "pl", "ro", "cs", "lt", "pt_BR"] {
+        for lang in ["en", "es", "ca-valencia", "gl", "eu", "uk", "it", "fr", "de", "pl", "ro", "cs", "lt", "pt-PT", "pt_BR", "ja"] {
             let ctx = egui::Context::default();
             open(&ctx);
             frame(&ctx, vec![], lang);
