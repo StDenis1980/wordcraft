@@ -107,6 +107,7 @@ modules:
         CRAFT_I18N_DIR: /run/build/wordcraft/craft-i18n
         CRAFT_I18N_REQUIRED: '1'
     build-commands:
+      - python3 packaging/linux/tinta-flatpak-cargo.py drop-unused-patches
       - cargo --offline build --release --locked -p wordcraft -p wordcraft-cli
       - install -Dm755 target/release/wordcraft /app/bin/wordcraft
       - install -Dm644 NOTICE /app/share/doc/wordcraft/NOTICE
