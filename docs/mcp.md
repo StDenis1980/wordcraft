@@ -224,7 +224,7 @@ to folders. Use both together.
 ## What each command may do (Tinta)
 
 Every command in `list_commands` (and `wordcraft-cli commands --json`) carries a `risk` object, so a
-permission layer such as Vilna OS's Herkos can grade a call before it runs (tintaoffice-web#26):
+permission layer such as Vilna OS's Sandro can grade a call before it runs (tintaoffice-web#26):
 
 | Flag | Set when the command… |
 |---|---|
