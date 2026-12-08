@@ -457,6 +457,7 @@ references.updateIndex	changes_document,reads_document
 references.updateToc	changes_document,reads_document
 review.accept	changes_document,reads_document
 review.acceptAll	changes_document,reads_document
+review.acceptAndNext	changes_document,reads_document
 review.addToDictionary	reads_document,writes_disk
 review.applySuggestion	changes_document,reads_document
 review.changes	reads_document
@@ -481,6 +482,7 @@ review.proofing	reads_document
 review.readAloud	other_program,reads_document
 review.reject	changes_document,reads_document
 review.rejectAll	changes_document,reads_document
+review.rejectAndNext	changes_document,reads_document
 review.reply	changes_document,reads_document
 review.resolveComment	changes_document,reads_document
 review.restrict	changes_document,reads_document
@@ -670,6 +672,7 @@ view.stylesPane	ui_only
 view.stylesPaneDock	ui_only
 view.switchWindows	ui_only
 view.syncScroll	ui_only
+view.textSmoothing	ui_only
 view.vertical	ui_only
 view.webLayout	ui_only
 view.zoom	ui_only

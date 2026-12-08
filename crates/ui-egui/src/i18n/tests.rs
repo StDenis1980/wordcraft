@@ -152,6 +152,7 @@ const LOCALES: &[(&str, &[&str], Option<&str>)] = &[
     ("ro", &["ro", "ro-RO", "ro-MD"], Some("Română")),
     ("sl", &["sl", "sl-SI", "SL-si"], Some("Slovenščina")),
     ("bs", &["bs", "bs-BA", "bs-Latn-BA"], Some("Bosanski")),
+    ("hi", &["hi", "hi-IN", "hi_IN.UTF-8", "hi-Deva-IN"], Some("हिन्दी")),
     ("ar", &["ar", "ar-MA", "ar_EG.UTF-8", "AR-sa", "ar-Arab-AE"], None),
 ];
 
@@ -471,6 +472,33 @@ fn bundled_interface_fonts_cover_lithuanian_without_system_fallbacks() {
             assert_ne!(face.glyph_for(*ch), 0, "{family} {style} lacks {ch}");
         }
     }
+}
+
+/// The macOS bundle declares the registered UI languages for AppKit's system dialogs.
+#[test]
+fn the_macos_bundle_declares_the_registered_languages() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let plist = std::fs::read_to_string(root.join("packaging/macos/Info.plist.in")).unwrap();
+    let (_, localizations) = plist.split_once("<key>CFBundleLocalizations</key>").expect("CFBundleLocalizations key");
+    let localizations = localizations.trim_start().strip_prefix("<array>").expect("CFBundleLocalizations array");
+    let (localizations, _) = localizations.split_once("</array>").expect("end of CFBundleLocalizations array");
+    let mut declared = std::collections::BTreeSet::new();
+    for entry in localizations.split("<string>").skip(1) {
+        let (tag, _) = entry.split_once("</string>").expect("end of localization tag");
+        assert!(declared.insert(tag), "duplicate CFBundleLocalizations entry: {tag}");
+    }
+    let expected: std::collections::BTreeSet<_> = LANGUAGES
+        .iter()
+        .map(|language| match language.code {
+            "zh-hans" => "zh-Hans",
+            "zh-hant" => "zh-Hant",
+            "pt-br" => "pt-BR",
+            "pt-pt" => "pt-PT",
+            "sr-latn" => "sr-Latn",
+            code => code,
+        })
+        .collect();
+    assert_eq!(declared, expected, "CFBundleLocalizations must match LANGUAGES");
 }
 
 /// A right-to-left test language whose catalog is `source`, bound as the current language.

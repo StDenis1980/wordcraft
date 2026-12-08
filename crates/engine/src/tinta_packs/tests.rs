@@ -156,7 +156,7 @@ fn shown(word: &str, lang: wordcraft_proof::ProofLang) -> String {
 #[test]
 fn proofing_reads_the_written_packs() {
     use wordcraft_proof::ProofLang;
-    let _g = crate::cmd::packs::TEST_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _g = crate::custom_dict::DICT_TEST_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let root = temp("proof");
     let dict = shipped(&root);
     for (file, word) in [("ca", "factura"), ("ca-valencia", "treballador"), ("gl_ES", "concello"), ("eu", "faktura")] {
@@ -222,7 +222,7 @@ fn libreoffice_patterns_become_plain_utf8_patterns() {
 #[test]
 fn the_extra_packs_czech_and_romanian_patterns_hyphenate() {
     use wordcraft_proof::ProofLang;
-    let _g = crate::cmd::packs::TEST_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _g = crate::custom_dict::DICT_TEST_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let root = temp("hyph-dic");
     let dict = root.join("dictionaries");
     std::fs::create_dir_all(dict.join("licences")).unwrap();

@@ -89,10 +89,6 @@ fn remove(s: &mut Session, v: &Value) -> CmdResult {
     Ok(json!({"locale": locale, "installed": false}))
 }
 
-/// Tests that set the process-wide backend take turns (Tinta Office: `tinta_packs` tests too).
-#[cfg(test)]
-pub(crate) static TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
@@ -101,7 +97,8 @@ mod tests {
     use super::*;
     use crate::packs::{Backend, FixedBackend};
 
-    use super::TEST_LOCK as LOCK;
+    /// Tests that set the process-wide backend or packs directory share the dictionary test lock.
+    use crate::custom_dict::DICT_TEST_LOCK as LOCK;
 
     /// Puts the process back to no backend and no background thread when dropped, even when
     /// the test panicked.

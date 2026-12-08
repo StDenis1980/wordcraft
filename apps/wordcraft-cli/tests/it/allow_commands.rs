@@ -38,8 +38,9 @@ fn a_flag_without_its_list_never_starts_the_server() {
 fn connect_is_not_a_way_around_the_check() {
     refused(&["mcp", "--connect", "127.0.0.1:9", "--allow-commands"], "--allow-commands requires a list");
     refused(&["mcp", "--allow-commands", "--connect", "127.0.0.1:9"], "--allow-commands requires a list");
-    // `--connect` itself is refused for now (#3695), so a list doesn't open it either.
-    refused(&["mcp", "--connect", "127.0.0.1:9", "--allow-commands", "format.*"], "--connect is refused");
+    // `--connect` is ignored now (deprecated upstream): with a list but no roots the server still
+    // does not start, so `--connect` is no way to an unconfined server either.
+    refused(&["mcp", "--connect", "127.0.0.1:9", "--allow-commands", "format.*"], "give both --automation-read-root");
 }
 
 #[test]
