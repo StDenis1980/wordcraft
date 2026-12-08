@@ -593,7 +593,7 @@ fn open_page_browse_opens_a_document_instead_of_inserting_it() {
             app.run("insert.object", json!({})).unwrap();
         }
         let mut h = file_page(app, "open");
-        h.get_by_label("Browse in WordCraft…").click();
+        h.get_by_label(&wordcraft_engine::brand::rebrand("Browse in WordCraft…")).click();
         h.run_steps(4);
         let requests = files.requests();
         assert_eq!(requests.len(), if pending_object { 2 } else { 1 });
