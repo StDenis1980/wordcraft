@@ -14,11 +14,12 @@ png = "0.18"
 # The craft libraries through their one facade (`craft::ui`, `craft::i18n`, `craft::window`, `craft::update`, ...),
 # at the workspace's one craft-libs pin.
 craft = { workspace = true, features = [
-    "ui", "automation", "codepage", "keymap", "platform", "quit", "settings",
+    "ui", "automation", "automation-agents", "codepage", "keymap", "platform", "quit", "settings",
     "color", "color-ui", "control", "draw", "font-manager", "gpu", "menu", "pages", "print", "review", "table", "text",
     "text-find", "web-api", "web-host", "window",
 ] }
-craft-fonts-build = { git = "https://github.com/StDenis1980/craft-libs", rev = "20c2856e6e4182b10c98d7870b2aa0c654246aca" }
+craft-html = { workspace = true }
+craft-fonts-build = { git = "https://github.com/StDenis1980/craft-libs", rev = "530ed2cf19965a7e6b24b526355f6f8eee3b88d4" }
 wordcraft-geom = { workspace = true, features = ["image"] }
 wordcraft-doc = { workspace = true }
 wordcraft-fonts = { workspace = true }
@@ -78,7 +79,7 @@ craft-ui-test-kit = { workspace = true }
 craft = { workspace = true, features = ["ui-testing"] }
 
 [build-dependencies]
-craft-fonts-build = { git = "https://github.com/StDenis1980/craft-libs", rev = "20c2856e6e4182b10c98d7870b2aa0c654246aca", features = ["subset"] }
+craft-fonts-build = { git = "https://github.com/StDenis1980/craft-libs", rev = "530ed2cf19965a7e6b24b526355f6f8eee3b88d4", features = ["subset"] }
 serde_json = { workspace = true }
 toml = "1"
 

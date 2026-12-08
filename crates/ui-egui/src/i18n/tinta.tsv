@@ -36,6 +36,46 @@ fr	Catalan	Catalan
 fr	Catalan (Valencian)	Catalan (valencien)
 fr	Galician	Galicien
 fr	Basque	Basque
+hi	Support	सहायता
+hi	Get help and support	मदद और सहायता प्राप्त करें
+hi	A free, open-source word processor written from scratch in Rust.	Rust में शुरू से लिखा गया एक मुफ़्त, ओपन-सोर्स वर्ड प्रोसेसर।
+hi	Catalan	कैटलन
+hi	Catalan (Valencian)	कैटलन (वैलेंशियन)
+hi	Galician	गैलिशियन
+hi	Basque	बास्क
+hi	Invoice (Spain)	बीजक (स्पेन)
+hi	Quote (Spain)	कोटेशन (स्पेन)
+hi	Formal letter (Spain)	औपचारिक पत्र (स्पेन)
+hi	CV (Spain)	बायोडाटा (स्पेन)
+hi	Suggest my words	मेरे शब्द सुझाएँ
+hi	Suggest my words for Tinta's dictionaries	Tinta के शब्दकोशों के लिए मेरे शब्द सुझाएँ
+hi	Off by default. While it is on, the words you add to the dictionary are listed here with their language, on this computer only. Unless you also turn on sending them automatically, nothing is sent by itself: you review the list and email it to hola@tintaoffice.com.	डिफ़ॉल्ट रूप से बंद। चालू रहने पर, आपके शब्दकोश में जोड़े गए शब्द उनकी भाषा के साथ यहाँ सूचीबद्ध होते हैं, केवल इसी कंप्यूटर पर। जब तक आप उन्हें स्वतः भेजना भी चालू नहीं करते, कुछ भी अपने आप नहीं भेजा जाता: आप सूची देखकर उसे hola@tintaoffice.com पर ईमेल करते हैं।
+hi	Send them automatically	उन्हें स्वतः भेजें
+hi	Off by default too. While it is on, the listed words in Spanish, Catalan, Galician, Basque and Ukrainian go once a day to report.tintaoffice.com (EU) with a random installation number; the server keeps only a fingerprint of it, never your IP address. A word joins Tinta's dictionaries once 5 installations (10 for Spanish) added it and Wiktionary lists it. Turning this off removes your words from the server's counts.	यह भी डिफ़ॉल्ट रूप से बंद है। चालू रहने पर, स्पेनिश, कैटलन, गैलिशियन, बास्क और यूक्रेनी की सूचीबद्ध शब्द दिन में एक बार एक यादृच्छिक इंस्टॉलेशन संख्या के साथ report.tintaoffice.com (EU) पर भेजे जाते हैं; सर्वर उसका केवल फ़िंगरप्रिंट रखता है, आपका IP पता कभी नहीं। कोई शब्द Tinta के शब्दकोशों में तब जुड़ता है जब उसे 5 इंस्टॉलेशन (स्पेनिश के लिए 10) जोड़ें और Wiktionary में वह सूचीबद्ध हो। इसे बंद करने पर आपके शब्द सर्वर की गणना से हटा दिए जाते हैं।
+hi	sent	भेजा गया
+hi	Removing your words from the server's counts…	आपके शब्द सर्वर की गणना से हटाए जा रहे हैं…
+hi	Only these words and their language are sent, never your documents; words with digits, @ or a capital inside are left out. Tinta Office uses them only to improve its dictionaries and deletes them within 12 months; your email address is used only to reply. To withdraw, turn this off (the list is deleted) and ask hola@tintaoffice.com to delete what you sent.	केवल ये शब्द और उनकी भाषा भेजी जाती है, आपके दस्तावेज़ कभी नहीं; जिन शब्दों में अंक, @ या बीच में बड़ा अक्षर हो, उन्हें छोड़ दिया जाता है। Tinta Office उनका उपयोग केवल अपने शब्दकोश सुधारने के लिए करता है और उन्हें 12 महीनों के भीतर हटा देता है; आपका ईमेल पता केवल उत्तर देने के लिए उपयोग होता है। वापस लेने के लिए इसे बंद करें (सूची हटा दी जाती है) और hola@tintaoffice.com से अपना भेजा हुआ हटाने को कहें।
+hi	No words listed yet.	अभी तक कोई शब्द सूचीबद्ध नहीं है।
+hi	Send by email	ईमेल से भेजें
+hi	Copy the list	सूची कॉपी करें
+hi	Clear the list	सूची साफ़ करें
+hi	The email holds {n} of {total} words; send the rest next time, or copy the list.	ईमेल में {total} में से {n} शब्द हैं; बाकी अगली बार भेजें, या सूची कॉपी करें।
+hi	Send error reports automatically?	त्रुटि रिपोर्ट स्वतः भेजें?
+hi	When the app crashes or stops responding, it can send a report so the problem gets fixed without you writing to us. A report holds the app version, the system, the language, where in the code the error happened and the last lines of the technical log. Never the text of your documents, file names, folders, e-mail addresses or passwords.	जब ऐप क्रैश हो या जवाब देना बंद कर दे, तो वह एक रिपोर्ट भेज सकता है ताकि आपको हमें लिखे बिना समस्या ठीक हो सके। रिपोर्ट में ऐप का संस्करण, सिस्टम, भाषा, कोड में त्रुटि की जगह और तकनीकी लॉग की आखिरी पंक्तियाँ होती हैं। आपके दस्तावेज़ों का पाठ, फ़ाइलों के नाम, फ़ोल्डर, ईमेल पते या पासवर्ड कभी नहीं।
+hi	Reports go to Tinta Office (report.tintaoffice.com, stored in the EU) and are deleted after 90 days. You can change this at any time in File › Options › General and delete your reports from the server there. Details: tintaoffice.com/aviso-legal	रिपोर्ट Tinta Office (report.tintaoffice.com, EU में संग्रहीत) को जाती हैं और 90 दिनों बाद हटा दी जाती हैं। आप इसे कभी भी फ़ाइल › विकल्प › सामान्य में बदल सकते हैं और वहीं से सर्वर पर अपनी रिपोर्ट हटा सकते हैं। विवरण: tintaoffice.com/aviso-legal
+hi	Yes, send reports	हाँ, रिपोर्ट भेजें
+hi	No	नहीं
+hi	Error reports	त्रुटि रिपोर्ट
+hi	Send error reports automatically	त्रुटि रिपोर्ट स्वतः भेजें
+hi	Installation id: {id}	इंस्टॉलेशन आईडी: {id}
+hi	Delete my reports from the server	सर्वर से मेरी रिपोर्ट हटाएँ
+hi	Deletion requested: it completes the next time the app is online.	हटाने का अनुरोध किया गया: यह ऐप के अगली बार ऑनलाइन होने पर पूरा होगा।
+hi	Open the reports folder	रिपोर्ट फ़ोल्डर खोलें
+hi	Aptos not installed	Aptos स्थापित नहीं है
+hi	This document uses Aptos, Word's default font, which isn't installed. Tinta Office can't include it, so another font stands in and lines and pages may break differently from Word. Click to download Aptos free from Microsoft, then restart Tinta Texto.	यह दस्तावेज़ Word का डिफ़ॉल्ट फ़ॉन्ट Aptos उपयोग करता है, जो स्थापित नहीं है। Tinta Office उसे शामिल नहीं कर सकता, इसलिए उसकी जगह दूसरा फ़ॉन्ट लगता है और पंक्तियाँ व पृष्ठ Word से अलग टूट सकते हैं। Microsoft से Aptos मुफ़्त डाउनलोड करने के लिए क्लिक करें, फिर Tinta Texto को पुनः आरंभ करें।
+hi	Lithuanian	लिथुआनियाई
+hi	German (Switzerland)	जर्मन (स्विट्ज़रलैंड)
+hi	Tinta Office look	Tinta Office रूप
 hr	Support	Podrška
 hr	Get help and support	Pomoć i podrška
 hr	A free, open-source word processor written from scratch in Rust.	Besplatan uređivač teksta otvorenog koda, napisan od nule u Rustu.
