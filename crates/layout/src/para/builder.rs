@@ -294,9 +294,7 @@ impl<'a> Builder<'a> {
         // Tinta Office: a symbol the run's font lacks (□ in Noto Sans) is drawn from a fallback
         // face, but Word keeps the line as tall as the run's own font (doc 08 of the comparison
         // corpus: a list of "□ A: …" lines at Noto Sans's 13.57 pt, not the fallback's 13.95).
-        // Not for the app's own interface face: upstream pins that a symbol it lacks keeps the
-        // fallback's taller line (`times_twin_fallback`), and no Word document names it.
-        let (a, d) = if own_line && face_override.is_some() && r.face.family != "Inter" {
+        let (a, d) = if own_line && face_override.is_some() {
             let (ra, rd) = wordcraft_fonts::word::line_metrics(&r.face);
             let to_face = face.upem / r.face.upem.max(1.0);
             (ra * to_face, rd * to_face)

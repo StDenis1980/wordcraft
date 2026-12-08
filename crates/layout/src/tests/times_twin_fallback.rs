@@ -47,6 +47,7 @@ fn a_twin_fallback_keeps_the_twins_line_height() {
     let plain = line_height("Aa", tinos);
     let boxed = line_height("A☐a", tinos);
     assert!((boxed - plain).abs() < 0.01, "a line with a fallback character is {boxed} pt, without it {plain} pt");
-    // Other fonts keep the fallback's taller line.
-    assert!(line_height("A☐a", "Inter") > line_height("Aa", "Inter") + 1.0);
+    // Tinta Office: other fonts keep the run's own line too, as Word does (doc 08 of the comparison
+    // corpus: "□" in Noto Sans), not the fallback's taller one.
+    assert!((line_height("A☐a", "Inter") - line_height("Aa", "Inter")).abs() < 0.01);
 }
