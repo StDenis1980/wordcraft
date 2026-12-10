@@ -89,7 +89,8 @@
   <key>NSHumanReadableCopyright</key>
   <string>Copyright © the Tinta Office and WordCraft authors. MIT OR Apache-2.0.</string>
 
-  <!-- Documents WordCraft opens (system type declarations). -->
+  <!-- Documents WordCraft opens (system type declarations). One entry per type, so Finder shows its
+       own icon (CFBundleTypeIconFile: assets/file-icons/<ext>.icns, copied by package.sh). -->
   <key>CFBundleDocumentTypes</key>
   <array>
     <dict>
@@ -99,17 +100,142 @@
       <string>Editor</string>
       <key>LSHandlerRank</key>
       <string>Alternate</string>
+      <key>CFBundleTypeIconFile</key>
+      <string>docx</string>
       <key>LSItemContentTypes</key>
-      <array>
-        <string>org.openxmlformats.wordprocessingml.document</string>
-        <string>org.openxmlformats.wordprocessingml.template</string>
-        <string>com.microsoft.word.doc</string>
-        <string>org.oasis-open.opendocument.text</string>
-        <string>public.rtf</string>
-        <string>net.daringfireball.markdown</string>
-        <string>public.html</string>
-        <string>public.plain-text</string>
-      </array>
+      <array><string>org.openxmlformats.wordprocessingml.document</string></array>
+      <key>CFBundleTypeExtensions</key>
+      <array><string>docx</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Word Macro-Enabled Document</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>CFBundleTypeIconFile</key>
+      <string>docm</string>
+      <key>CFBundleTypeExtensions</key>
+      <array><string>docm</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Word Template</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>CFBundleTypeIconFile</key>
+      <string>dotx</string>
+      <key>LSItemContentTypes</key>
+      <array><string>org.openxmlformats.wordprocessingml.template</string></array>
+      <key>CFBundleTypeExtensions</key>
+      <array><string>dotx</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Word Macro-Enabled Template</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>CFBundleTypeIconFile</key>
+      <string>dotm</string>
+      <key>CFBundleTypeExtensions</key>
+      <array><string>dotm</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Word 97-2003 Document</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>CFBundleTypeIconFile</key>
+      <string>doc</string>
+      <key>LSItemContentTypes</key>
+      <array><string>com.microsoft.word.doc</string></array>
+      <key>CFBundleTypeExtensions</key>
+      <array><string>doc</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Word 97-2003 Template</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>CFBundleTypeIconFile</key>
+      <string>dot</string>
+      <key>CFBundleTypeExtensions</key>
+      <array><string>dot</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>OpenDocument Text</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>CFBundleTypeIconFile</key>
+      <string>odt</string>
+      <key>LSItemContentTypes</key>
+      <array><string>org.oasis-open.opendocument.text</string></array>
+      <key>CFBundleTypeExtensions</key>
+      <array><string>odt</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Rich Text Document</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>CFBundleTypeIconFile</key>
+      <string>rtf</string>
+      <key>LSItemContentTypes</key>
+      <array><string>public.rtf</string></array>
+      <key>CFBundleTypeExtensions</key>
+      <array><string>rtf</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Markdown Document</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>CFBundleTypeIconFile</key>
+      <string>md</string>
+      <key>LSItemContentTypes</key>
+      <array><string>net.daringfireball.markdown</string></array>
+      <key>CFBundleTypeExtensions</key>
+      <array><string>md</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Text Document</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>CFBundleTypeIconFile</key>
+      <string>txt</string>
+      <key>LSItemContentTypes</key>
+      <array><string>public.plain-text</string></array>
+      <key>CFBundleTypeExtensions</key>
+      <array><string>txt</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>HTML Document</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array><string>public.html</string></array>
     </dict>
   </array>
 </dict>

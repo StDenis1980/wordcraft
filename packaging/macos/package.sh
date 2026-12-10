@@ -126,6 +126,8 @@ cp "$WORK/bin/wordcraft" "$APP/Contents/MacOS/$APP_TITLE"
 # there (`open -a`). The CLI zip below still ships it on its own.
 cp "$WORK/bin/wordcraft-cli" "$APP/Contents/MacOS/wordcraft-cli"
 cp "$ROOT/assets/app-icon/wordcraft.icns" "$APP/Contents/Resources/$APP_TITLE.icns"
+# Document icons (CFBundleTypeIconFile in Info.plist.in names them by extension).
+cp "$ROOT"/assets/file-icons/*.icns "$APP/Contents/Resources/"
 # Licences of the embedded craft-fonts fonts (only when built with CRAFT_FONTS_DIR).
 copy_docs "$APP/Contents/Resources"
 # Tinta Office: the spelling dictionaries, where the app finds them (Contents/Resources/dictionaries).

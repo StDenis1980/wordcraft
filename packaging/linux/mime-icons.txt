@@ -1,0 +1,12 @@
+# <extension> <icon name of its MIME type>: assets/file-icons/<extension>.svg is installed as
+# hicolor/scalable/mimetypes/<icon name>.svg, a fallback for themes that have no icon of their own
+# for the type (a theme's own icon wins). Only types the .desktop file lists.
+docx application-vnd.openxmlformats-officedocument.wordprocessingml.document
+docm application-vnd.ms-word.document.macroEnabled.12
+dotx application-vnd.openxmlformats-officedocument.wordprocessingml.template
+dotm application-vnd.ms-word.template.macroEnabled.12
+doc application-msword
+dot application-msword-template
+odt application-vnd.oasis.opendocument.text
+rtf application-rtf
+md text-markdown

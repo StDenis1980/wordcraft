@@ -81,6 +81,7 @@
       <Directory Id="MANUFACTURERFOLDER" Name="Tinta Office">
         <Directory Id="INSTALLFOLDER" Name="Tinta Texto">
           <Directory Id="DICTIONARIESFOLDER" Name="dictionaries" />
+          <Directory Id="FILEICONSFOLDER" Name="icons" />
         </Directory>
       </Directory>
     </StandardDirectory>
@@ -93,6 +94,7 @@
       <ComponentGroupRef Id="CraftFontLicences" />
       <?endif ?>
       <ComponentGroupRef Id="WordcraftFiles" />
+      <ComponentGroupRef Id="WordcraftFileIcons" />
       <ComponentGroupRef Id="Dictionaries" />
     </Feature>
   </Package>
@@ -131,6 +133,10 @@
         <RegistryValue Root="HKMU" Key="Software\Tinta Office\Tinta Texto\Shortcuts" Name="Desktop" Type="integer" Value="1" KeyPath="yes" />
       </Component>
 
+      <!-- Document icons: every ProgId's DefaultIcon is the type's own icon (icons\<ext>.ico, from
+           assets/file-icons). The SystemFileAssociations\.<ext>\DefaultIcon values are a fallback
+           Explorer reads only when the extension has no default program (say, after Word is
+           uninstalled): they never change which program opens a file or an existing icon. -->
       <!-- File associations (#295). Each document type gets a TintaTexto.* ProgId (name, icon, open
            command) and is listed under the extension's OpenWithProgids, so Tinta Texto shows in
            Explorer's "Open with". The Word, RTF and ODT types are also Tinta Texto's Capabilities
@@ -146,60 +152,80 @@
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\wordcraft.exe" Name="FriendlyAppName" Value="Tinta Texto" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\wordcraft.exe\shell\open\command" Value="&quot;[#WordcraftExe]&quot; &quot;%1&quot;" Type="string" />
 
-        <ProgId Id="TintaTexto.Document" Description="Word Document" Icon="WordcraftExe" IconIndex="0" />
+        <ProgId Id="TintaTexto.Document" Description="Word Document" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\TintaTexto.Document\DefaultIcon" Value="[#FileIcon_docx]" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\SystemFileAssociations\.docx\DefaultIcon" Value="[#FileIcon_docx]" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\TintaTexto.Document\shell\open\command" Value="&quot;[#WordcraftExe]&quot; &quot;%1&quot;" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\.docx\OpenWithProgids" Name="TintaTexto.Document" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\wordcraft.exe\SupportedTypes" Name=".docx" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Tinta Office\Tinta Texto\Capabilities\FileAssociations" Name=".docx" Value="TintaTexto.Document" Type="string" />
 
-        <ProgId Id="TintaTexto.DocumentMacroEnabled" Description="Word Macro-Enabled Document" Icon="WordcraftExe" IconIndex="0" />
+        <ProgId Id="TintaTexto.DocumentMacroEnabled" Description="Word Macro-Enabled Document" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\TintaTexto.DocumentMacroEnabled\DefaultIcon" Value="[#FileIcon_docm]" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\SystemFileAssociations\.docm\DefaultIcon" Value="[#FileIcon_docm]" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\TintaTexto.DocumentMacroEnabled\shell\open\command" Value="&quot;[#WordcraftExe]&quot; &quot;%1&quot;" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\.docm\OpenWithProgids" Name="TintaTexto.DocumentMacroEnabled" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\wordcraft.exe\SupportedTypes" Name=".docm" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Tinta Office\Tinta Texto\Capabilities\FileAssociations" Name=".docm" Value="TintaTexto.DocumentMacroEnabled" Type="string" />
 
-        <ProgId Id="TintaTexto.Template" Description="Word Template" Icon="WordcraftExe" IconIndex="0" />
+        <ProgId Id="TintaTexto.Template" Description="Word Template" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\TintaTexto.Template\DefaultIcon" Value="[#FileIcon_dotx]" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\SystemFileAssociations\.dotx\DefaultIcon" Value="[#FileIcon_dotx]" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\TintaTexto.Template\shell\open\command" Value="&quot;[#WordcraftExe]&quot; &quot;%1&quot;" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\.dotx\OpenWithProgids" Name="TintaTexto.Template" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\wordcraft.exe\SupportedTypes" Name=".dotx" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Tinta Office\Tinta Texto\Capabilities\FileAssociations" Name=".dotx" Value="TintaTexto.Template" Type="string" />
 
-        <ProgId Id="TintaTexto.TemplateMacroEnabled" Description="Word Macro-Enabled Template" Icon="WordcraftExe" IconIndex="0" />
+        <ProgId Id="TintaTexto.TemplateMacroEnabled" Description="Word Macro-Enabled Template" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\TintaTexto.TemplateMacroEnabled\DefaultIcon" Value="[#FileIcon_dotm]" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\SystemFileAssociations\.dotm\DefaultIcon" Value="[#FileIcon_dotm]" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\TintaTexto.TemplateMacroEnabled\shell\open\command" Value="&quot;[#WordcraftExe]&quot; &quot;%1&quot;" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\.dotm\OpenWithProgids" Name="TintaTexto.TemplateMacroEnabled" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\wordcraft.exe\SupportedTypes" Name=".dotm" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Tinta Office\Tinta Texto\Capabilities\FileAssociations" Name=".dotm" Value="TintaTexto.TemplateMacroEnabled" Type="string" />
 
-        <ProgId Id="TintaTexto.LegacyDocument" Description="Legacy Word Document" Icon="WordcraftExe" IconIndex="0" />
+        <ProgId Id="TintaTexto.LegacyDocument" Description="Legacy Word Document" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\TintaTexto.LegacyDocument\DefaultIcon" Value="[#FileIcon_doc]" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\SystemFileAssociations\.doc\DefaultIcon" Value="[#FileIcon_doc]" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\TintaTexto.LegacyDocument\shell\open\command" Value="&quot;[#WordcraftExe]&quot; &quot;%1&quot;" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\.doc\OpenWithProgids" Name="TintaTexto.LegacyDocument" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\wordcraft.exe\SupportedTypes" Name=".doc" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Tinta Office\Tinta Texto\Capabilities\FileAssociations" Name=".doc" Value="TintaTexto.LegacyDocument" Type="string" />
 
-        <ProgId Id="TintaTexto.LegacyTemplate" Description="Legacy Word Template" Icon="WordcraftExe" IconIndex="0" />
+        <ProgId Id="TintaTexto.LegacyTemplate" Description="Legacy Word Template" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\TintaTexto.LegacyTemplate\DefaultIcon" Value="[#FileIcon_dot]" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\SystemFileAssociations\.dot\DefaultIcon" Value="[#FileIcon_dot]" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\TintaTexto.LegacyTemplate\shell\open\command" Value="&quot;[#WordcraftExe]&quot; &quot;%1&quot;" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\.dot\OpenWithProgids" Name="TintaTexto.LegacyTemplate" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\wordcraft.exe\SupportedTypes" Name=".dot" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Tinta Office\Tinta Texto\Capabilities\FileAssociations" Name=".dot" Value="TintaTexto.LegacyTemplate" Type="string" />
 
-        <ProgId Id="TintaTexto.RichText" Description="Rich Text Document" Icon="WordcraftExe" IconIndex="0" />
+        <ProgId Id="TintaTexto.RichText" Description="Rich Text Document" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\TintaTexto.RichText\DefaultIcon" Value="[#FileIcon_rtf]" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\SystemFileAssociations\.rtf\DefaultIcon" Value="[#FileIcon_rtf]" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\TintaTexto.RichText\shell\open\command" Value="&quot;[#WordcraftExe]&quot; &quot;%1&quot;" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\.rtf\OpenWithProgids" Name="TintaTexto.RichText" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\wordcraft.exe\SupportedTypes" Name=".rtf" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Tinta Office\Tinta Texto\Capabilities\FileAssociations" Name=".rtf" Value="TintaTexto.RichText" Type="string" />
 
-        <ProgId Id="TintaTexto.OpenDocumentText" Description="OpenDocument Text" Icon="WordcraftExe" IconIndex="0" />
+        <ProgId Id="TintaTexto.OpenDocumentText" Description="OpenDocument Text" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\TintaTexto.OpenDocumentText\DefaultIcon" Value="[#FileIcon_odt]" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\SystemFileAssociations\.odt\DefaultIcon" Value="[#FileIcon_odt]" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\TintaTexto.OpenDocumentText\shell\open\command" Value="&quot;[#WordcraftExe]&quot; &quot;%1&quot;" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\.odt\OpenWithProgids" Name="TintaTexto.OpenDocumentText" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\wordcraft.exe\SupportedTypes" Name=".odt" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Tinta Office\Tinta Texto\Capabilities\FileAssociations" Name=".odt" Value="TintaTexto.OpenDocumentText" Type="string" />
 
-        <ProgId Id="TintaTexto.Markdown" Description="Markdown Document" Icon="WordcraftExe" IconIndex="0" />
+        <ProgId Id="TintaTexto.Markdown" Description="Markdown Document" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\TintaTexto.Markdown\DefaultIcon" Value="[#FileIcon_md]" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\SystemFileAssociations\.md\DefaultIcon" Value="[#FileIcon_md]" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\TintaTexto.Markdown\shell\open\command" Value="&quot;[#WordcraftExe]&quot; &quot;%1&quot;" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\.md\OpenWithProgids" Name="TintaTexto.Markdown" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\wordcraft.exe\SupportedTypes" Name=".md" Value="" Type="string" />
 
-        <ProgId Id="TintaTexto.PlainText" Description="Text Document" Icon="WordcraftExe" IconIndex="0" />
+        <ProgId Id="TintaTexto.PlainText" Description="Text Document" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\TintaTexto.PlainText\DefaultIcon" Value="[#FileIcon_txt]" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\SystemFileAssociations\.txt\DefaultIcon" Value="[#FileIcon_txt]" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\TintaTexto.PlainText\shell\open\command" Value="&quot;[#WordcraftExe]&quot; &quot;%1&quot;" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\.txt\OpenWithProgids" Name="TintaTexto.PlainText" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\wordcraft.exe\SupportedTypes" Name=".txt" Value="" Type="string" />
@@ -207,6 +233,40 @@
 
       <Component Id="WordcraftCli">
         <File Id="WordcraftCliExe" Source="$(var.BinDir)\wordcraft-cli.exe" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Document icons, one .ico per type, staged by package.ps1 from assets\file-icons. -->
+    <ComponentGroup Id="WordcraftFileIcons" Directory="FILEICONSFOLDER">
+      <Component Id="FileIconComponent_docx">
+        <File Id="FileIcon_docx" Source="$(var.BinDir)\icons\docx.ico" KeyPath="yes" />
+      </Component>
+      <Component Id="FileIconComponent_docm">
+        <File Id="FileIcon_docm" Source="$(var.BinDir)\icons\docm.ico" KeyPath="yes" />
+      </Component>
+      <Component Id="FileIconComponent_dotx">
+        <File Id="FileIcon_dotx" Source="$(var.BinDir)\icons\dotx.ico" KeyPath="yes" />
+      </Component>
+      <Component Id="FileIconComponent_dotm">
+        <File Id="FileIcon_dotm" Source="$(var.BinDir)\icons\dotm.ico" KeyPath="yes" />
+      </Component>
+      <Component Id="FileIconComponent_doc">
+        <File Id="FileIcon_doc" Source="$(var.BinDir)\icons\doc.ico" KeyPath="yes" />
+      </Component>
+      <Component Id="FileIconComponent_dot">
+        <File Id="FileIcon_dot" Source="$(var.BinDir)\icons\dot.ico" KeyPath="yes" />
+      </Component>
+      <Component Id="FileIconComponent_rtf">
+        <File Id="FileIcon_rtf" Source="$(var.BinDir)\icons\rtf.ico" KeyPath="yes" />
+      </Component>
+      <Component Id="FileIconComponent_odt">
+        <File Id="FileIcon_odt" Source="$(var.BinDir)\icons\odt.ico" KeyPath="yes" />
+      </Component>
+      <Component Id="FileIconComponent_md">
+        <File Id="FileIcon_md" Source="$(var.BinDir)\icons\md.ico" KeyPath="yes" />
+      </Component>
+      <Component Id="FileIconComponent_txt">
+        <File Id="FileIcon_txt" Source="$(var.BinDir)\icons\txt.ico" KeyPath="yes" />
       </Component>
     </ComponentGroup>
   </Fragment>
