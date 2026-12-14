@@ -157,10 +157,10 @@ fn a_twin_fallback_keeps_the_twins_line_height() {
     assert!(mixed_cluster.lines[0].height > plain + 1.0, "covered base + uncovered mark takes fallback height");
     assert_eq!(mixed_cluster.clusters.iter().filter(|c| c.start == 1 && c.end == "AϷ\u{1DCD}".len()).count(), 1, "base and mark stay in one cluster");
 
-    // Atomic field results keep twin height when covered-only and retain taller fallback metrics
-    // when any component is uncovered.
+    // Atomic field results keep twin height when covered-only; Tinta Office: a fallback symbol in
+    // one keeps the run's own line too.
     assert!((field_line_height("₽", tinos) - plain).abs() < 0.01);
-    assert!(field_line_height("₽☐", tinos) > plain + 1.0);
+    assert!((field_line_height("₽☐", tinos) - plain).abs() < 0.01);
 
     // Real Times New Roman is not a twin, and non-twin fonts always take the fallback's height.
     assert!(!crate::para::is_times_twin("Times New Roman"));

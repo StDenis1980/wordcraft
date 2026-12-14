@@ -39,6 +39,7 @@ chart.editData	changes_document,reads_document
 chart.legend	changes_document,reads_document
 chart.title	changes_document,reads_document
 chart.type	changes_document,reads_document
+defaults.reset	reads_document,writes_disk
 design.effects	changes_document,reads_document
 design.pageBorders	changes_document,reads_document
 design.pageColor	changes_document,reads_document
@@ -161,7 +162,7 @@ file.exportPng	reads_document,writes_disk
 file.info	reads_document
 file.inspect	changes_document,reads_document
 file.listTemplates	reads_disk,reads_document
-file.new	reads_document
+file.new	reads_disk,reads_document
 file.newFromTemplate	reads_disk,reads_document
 file.open	reads_disk,reads_document
 file.options	reads_disk,reads_document
@@ -212,6 +213,7 @@ format.position	changes_document,reads_document
 format.resetChar	changes_document,reads_document
 format.scale	changes_document,reads_document
 format.set	changes_document,reads_document
+format.setDefault	changes_document,reads_disk,reads_document,writes_disk
 format.shading	changes_document,reads_document
 format.shadow	changes_document,reads_document
 format.shrinkFont	changes_document,reads_document
@@ -290,6 +292,7 @@ layout.pageNumberFormat	changes_document,reads_document
 layout.pageSetup	changes_document,reads_document
 layout.section	reads_document
 layout.sectionRtl	changes_document,reads_document
+layout.setDefault	reads_disk,reads_document,writes_disk
 layout.size	changes_document,reads_document
 layout.textDirection	changes_document,reads_document
 layout.verticalAlign	changes_document,reads_document
@@ -396,6 +399,7 @@ para.restartNumbering	changes_document,reads_document
 para.rtl	changes_document,reads_document
 para.separateParagraphs	changes_document,reads_document
 para.set	changes_document,reads_document
+para.setDefault	changes_document,reads_disk,reads_document,writes_disk
 para.setNumberingValue	changes_document,reads_document
 para.shading	changes_document,reads_document
 para.single	changes_document,reads_document
@@ -545,6 +549,7 @@ styles.modify	changes_document,reads_document
 styles.organizer	reads_disk,reads_document
 styles.pane	reads_document
 styles.rename	changes_document,reads_document
+styles.setDefault	reads_disk,reads_document,writes_disk
 styles.setVisibility	changes_document,reads_document
 styles.updateToMatch	changes_document,reads_document
 table.altText	changes_document,reads_document

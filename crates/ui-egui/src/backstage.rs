@@ -330,7 +330,7 @@ fn side_menu(ui: &mut Ui, band: f32, current: &str, has_document: bool, show_dis
 fn footer_links(ui: &mut Ui, show_discord: bool, choice: &MenuChoice) {
     // Tinta Office: a rebranded build always links its own help and support page.
     let (community, show_community, icon) = if wordcraft_engine::brand::REBRANDED {
-        ("Get help and support", true, crate::icons::id("help"))
+        ("Get help and support", true, crate::icons::id("railInfo"))
     } else {
         ("Discord community", show_discord, crate::icons::id("discordPill"))
     };

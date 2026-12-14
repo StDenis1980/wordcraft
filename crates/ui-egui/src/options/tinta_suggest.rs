@@ -260,10 +260,12 @@ mod tests {
     #[test]
     fn every_string_is_translated() {
         let rows = include_str!("../i18n/tinta.tsv");
+        // Every language the file has rows for.
+        let every = rows.lines().filter_map(|l| l.split('\t').next()).collect::<std::collections::BTreeSet<_>>().len();
         for s in STRINGS {
             let langs =
                 rows.lines().filter(|l| l.split('\t').nth(1) == Some(s) && l.split('\t').nth(2).is_some_and(|t| !t.trim().is_empty())).count();
-            assert_eq!(langs, 34, "{s:?}");
+            assert_eq!(langs, every, "{s:?}");
         }
     }
 }
