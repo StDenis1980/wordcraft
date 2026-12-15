@@ -45,6 +45,13 @@ const READS_DISK: &[&str] = &[
     "tools.attachTemplate",
     "tools.updateStyles",
     "proof.packs",
+    // The Normal template in the settings folder (upstream #4237): new documents start from it, and
+    // Set As Default merges into it.
+    "file.new",
+    "format.setDefault",
+    "para.setDefault",
+    "layout.setDefault",
+    "styles.setDefault",
 ];
 
 /// Commands that write files.
@@ -63,6 +70,12 @@ const WRITES_DISK: &[&str] = &[
     "font.remove",
     "proof.installPack",
     "proof.removePack",
+    // Set As Default saves the Normal template; Reset Default Formatting deletes it.
+    "format.setDefault",
+    "para.setDefault",
+    "layout.setDefault",
+    "styles.setDefault",
+    "defaults.reset",
 ];
 
 /// Commands that may reach the network.

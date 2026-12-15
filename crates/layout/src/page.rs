@@ -620,7 +620,7 @@ pub(crate) fn footer_flow_blocks(blocks: &[std::sync::Arc<Block>], compat_mode: 
 /// Where the footer starts (as `headers_footers` places it), `f32::MAX` without one.
 pub(crate) fn foot_top_for(ctx: &mut Ctx, sect: &SectionProps, footer: Option<u32>) -> f32 {
     let Some(part) = footer.and_then(|id| ctx.doc.parts.get(&id).map(|p| (id, p))) else { return f32::MAX };
-    let (id, blocks) = (part.0, footer_flow_blocks(&part.1.blocks, ctx.doc.settings.compat_mode));
+    let (id, blocks) = (part.0, footer_flow_blocks(&part.1.blocks, ctx.doc.settings.effective_compat_mode()));
     // A page total in the footer is filled in after pagination, like the header's: it doesn't
     // make the body lay out again.
     let track = std::mem::replace(&mut ctx.track_totals, false);

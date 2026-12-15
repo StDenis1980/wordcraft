@@ -1023,6 +1023,18 @@ fn anchors(s: &Session) -> Vec<(wordcraft_doc::StoryRef, u32)> {
     ids
 }
 
+#[test]
+fn overlong_comment_edits_preserve_the_original() {
+    let mut s = Session::new(Document::from_text("Review"));
+    let id = s.run("review.newComment", &json!({"text": "Original"})).unwrap()["id"].as_u64().unwrap() as u32;
+    let story = wordcraft_doc::StoryRef::Part(s.doc.comments[&id].part);
+    let too_long = "line\n".repeat(10_000);
+    assert!(matches!(s.run("review.editComment", &json!({"id": id, "text": too_long})), Err(crate::CmdError::Params(_))));
+    assert_eq!(s.doc.plain_text(story), "Original");
+    s.run("review.editComment", &json!({"id": id, "text": "First\r\nSecond"})).unwrap();
+    assert_eq!(s.doc.plain_text(story), "First\nSecond");
+}
+
 /// #1345: deleting a comment anchored in a header removes its anchors there, not just in the
 /// body; Undo brings the comment and its anchors back.
 #[test]
@@ -2441,4 +2453,21 @@ fn a_cells_and_its_first_runs_formatting_changes_stay_apart() {
     let list = s.run("review.changes", &json!({})).unwrap();
     let formats = list.as_array().unwrap().iter().filter(|c| c["kind"] == "format").count();
     assert_eq!(formats, 2, "{list}");
+}
+
+/// #10027: adding a comment keeps the Comments pane closed when balloons are shown, and opens it
+/// only as a fallback when balloons cannot display the new comment.
+#[test]
+fn new_comment_keeps_comments_pane_closed_when_balloons_show() {
+    let mut s = Session::new(Document::from_text("First word and target word."));
+    s.run("select.text", &json!({"text": "target"})).unwrap();
+    s.run("review.newComment", &json!({})).unwrap();
+    assert!(!s.view.comments_pane, "Print Layout shows balloons instead of opening the full Comments pane");
+
+    // When balloons cannot be shown (e.g. Inline revisions/comments), fall back to opening the pane.
+    let mut inline = Session::new(Document::from_text("First word and target word."));
+    inline.run("review.trackingOptions", &json!({"balloons": "inline"})).unwrap();
+    inline.run("select.text", &json!({"text": "target"})).unwrap();
+    inline.run("review.newComment", &json!({})).unwrap();
+    assert!(inline.view.comments_pane, "Inline mode opens the Comments pane so the comment has a box");
 }

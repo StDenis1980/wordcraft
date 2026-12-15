@@ -63,11 +63,11 @@ mod tests {
     #[test]
     fn only_missing_aptos_families_are_reported() {
         let a = app_with_aptos();
-        // The default heading styles ask for Aptos Display.
-        assert_eq!(missing_with(&a, |_| false), ["Aptos", "Aptos Display"]);
-        assert_eq!(missing_with(&a, |_| true), ["Aptos", "Aptos Display"], "kept until the document changes (installing Aptos needs a restart)");
+        // New documents' heading styles name Inter (bundled), so only the default font is reported.
+        assert_eq!(missing_with(&a, |_| false), ["Aptos"]);
+        assert_eq!(missing_with(&a, |_| true), ["Aptos"], "kept until the document changes (installing Aptos needs a restart)");
         let b = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Services::default());
-        assert!(missing_with(&b, |_| false).is_empty(), "a new document (set in Aptos too) shows nothing");
+        assert!(missing_with(&b, |_| false).is_empty(), "a new document shows nothing");
     }
 
     /// With Aptos missing (the test machine has no Aptos), the status bar shows the notice and a
@@ -102,10 +102,12 @@ mod tests {
     #[test]
     fn every_string_is_translated() {
         let rows = include_str!("i18n/tinta.tsv");
+        // Every language the file has rows for.
+        let every = rows.lines().filter_map(|l| l.split('\t').next()).collect::<std::collections::BTreeSet<_>>().len();
         for s in STRINGS {
             let langs =
                 rows.lines().filter(|l| l.split('\t').nth(1) == Some(s) && l.split('\t').nth(2).is_some_and(|t| !t.trim().is_empty())).count();
-            assert_eq!(langs, 34, "{s:?}");
+            assert_eq!(langs, every, "{s:?}");
         }
     }
 }
