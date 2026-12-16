@@ -3750,6 +3750,23 @@ fn navigation_pane_visibility_survives_restart() {
     assert!(!old.session.view.nav_pane, "no saved value: closed");
 }
 
+/// View Gridlines switched off stays off at the next launch; settings from before it was saved
+/// keep it on, as in Word.
+#[test]
+fn table_gridlines_choice_survives_restart() {
+    let mut first = app();
+    assert!(first.session.view.table_gridlines);
+    first.session.view.table_gridlines = false;
+    let saved = serde_json::to_vec(&first.prefs()).unwrap();
+    let mut second = app();
+    second.apply_prefs(serde_json::from_slice(&saved).unwrap());
+    assert!(!second.session.view.table_gridlines, "off stays off");
+
+    let mut old = app();
+    old.apply_prefs(serde_json::from_str(r#"{"navTab": "headings"}"#).unwrap());
+    assert!(old.session.view.table_gridlines, "no saved value: on");
+}
+
 /// #8812: the Numerals choice (File › Options › Advanced) is the one in use at the next launch, a
 /// new or reopened document keeps it, and settings from before it was saved, or with junk in
 /// it, start at the default.
