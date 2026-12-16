@@ -161,9 +161,10 @@ pub static LANGUAGES: [LangInfo; 36] = [
     LangInfo { code: "pt-br", prefer_hans: false, editing_lang: Some("pt-BR") },
     // Tinta Office: European Portuguese, for Vilna OS. Its catalogs are in this fork's craft-i18n
     // (AI-made, not yet reviewed by a native speaker). `pt`, `pt-PT` and every other non-Brazilian
-    // Portuguese locale resolve here ([`lang_from_tag`]). WordCraft has no European Portuguese
-    // dictionary yet, so new documents keep the default language.
-    LangInfo { code: "pt-pt", prefer_hans: false, editing_lang: None },
+    // Portuguese locale resolve here ([`lang_from_tag`]). New documents are written in `pt-PT`:
+    // craft-proof hyphenates and checks grammar for it, and spells from the `pt-pt` Language pack
+    // (Options › Language; the dictionary's licence keeps it out of the packages).
+    LangInfo { code: "pt-pt", prefer_hans: false, editing_lang: Some("pt-PT") },
     // Serbian, Cyrillic script (the default per BCP 47 when no script is given); `sr`, `sr-RS`,
     // `sr-Cyrl-*` resolve here.
     LangInfo { code: "sr", prefer_hans: false, editing_lang: None },

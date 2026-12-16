@@ -34,6 +34,25 @@ fn frame(ctx: &egui::Context, app: &mut crate::WordApp) {
     ctx.run_ui(egui::RawInput::default(), |ui| app.logic(ui.ctx())).drop_without_applying_deltas();
 }
 
+/// Both Portuguese interfaces write new documents in their own Portuguese, and craft-proof tells
+/// the two apart (Portugal's is a `pt-pt` pack language, Brazil's the built-in one), so a
+/// `pt_PT` system never writes `pt-BR` text, nor the other way round.
+#[test]
+fn portuguese_interfaces_write_in_their_own_portuguese() {
+    needs_catalogs!();
+    let editing = |code: &str| lang(code).editing_lang();
+    assert_eq!(editing("pt-br"), Some("pt-BR"));
+    assert_eq!(editing("pt-pt"), Some("pt-PT"));
+    for tag in ["pt_BR.UTF-8", "pt-BR"] {
+        assert_eq!(lang_from_tag(tag).and_then(Lang::editing_lang), Some("pt-BR"), "{tag}");
+    }
+    for tag in ["pt_PT.UTF-8", "pt-PT", "pt", "pt_AO.UTF-8"] {
+        assert_eq!(lang_from_tag(tag).and_then(Lang::editing_lang), Some("pt-PT"), "{tag}");
+    }
+    let proof = |tag| wordcraft_engine::proof::ProofLang::from_tag(Some(tag));
+    assert_ne!(proof("pt-BR"), proof("pt-PT"));
+}
+
 /// WordCraft's own rules over the system's locale tags: Portuguese other than Brazil's takes
 /// Tinta's European catalog, and the first supported tag of the user's list wins. Matching a tag to a locale is
 /// craft-i18n's.
@@ -208,8 +227,14 @@ fn a_system_locale_and_a_saved_preference_pick_the_language_and_leave_the_docume
 #[test]
 fn the_interface_language_sets_the_language_of_new_documents() {
     needs_catalogs!();
-    let rows =
-        [("pl", Some("pl-PL"), Some("Polish")), ("cs", Some("cs-CZ"), Some("Czech")), ("it", Some("it-IT"), Some("Italian")), ("de", None, None)];
+    let rows = [
+        ("pl", Some("pl-PL"), Some("Polish")),
+        ("cs", Some("cs-CZ"), Some("Czech")),
+        ("it", Some("it-IT"), Some("Italian")),
+        ("pt-br", Some("pt-BR"), Some("Portuguese (Brazil)")),
+        ("pt-pt", Some("pt-PT"), Some("Portuguese (Portugal)")),
+        ("de", None, None),
+    ];
     let ctx = egui::Context::default();
     embedded_host(&ctx);
     for (pref, editing, name) in rows {
@@ -251,6 +276,7 @@ fn the_editing_languages_are_the_ones_wordcraft_can_proof() {
         [
             ("uk", "uk-UA"),
             ("pt-br", "pt-BR"),
+            ("pt-pt", "pt-PT"),
             ("pl", "pl-PL"),
             ("cs", "cs-CZ"),
             ("tr", "tr-TR"),

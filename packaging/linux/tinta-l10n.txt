@@ -15,6 +15,7 @@ ca@valencia	Word Processor	Processador de textos
 gl	Word Processor	Procesador de textos
 eu	Word Processor	Testu-prozesadorea
 pt	Word Processor	Processador de texto
+pt_BR	Word Processor	Processador de texto
 uk	Write and design documents; open and save Word files	Пишіть і оформлюйте документи; відкривайте й зберігайте файли Word
 es	Write and design documents; open and save Word files	Escribe y diseña documentos; abre y guarda archivos de Word
 pl	Write and design documents; open and save Word files	Pisz i projektuj dokumenty; otwieraj i zapisuj pliki Word
@@ -29,6 +30,7 @@ ca@valencia	Write and design documents; open and save Word files	Escriviu i diss
 gl	Write and design documents; open and save Word files	Escribe e deseña documentos; abre e garda ficheiros de Word
 eu	Write and design documents; open and save Word files	Idatzi eta diseinatu dokumentuak; ireki eta gorde Word fitxategiak
 pt	Write and design documents; open and save Word files	Escreva e formate documentos; abra e guarde ficheiros do Word
+pt_BR	Write and design documents; open and save Word files	Escreva e formate documentos; abra e salve arquivos do Word
 uk	word;processor;document;docx;writer;text;letter;report;	текст;редактор;документ;docx;odt;лист;звіт;писати;
 es	word;processor;document;docx;writer;text;letter;report;	texto;procesador;documento;docx;odt;escribir;carta;informe;
 pl	word;processor;document;docx;writer;text;letter;report;	tekst;edytor;dokument;docx;odt;pisanie;list;raport;
@@ -43,6 +45,7 @@ ca@valencia	word;processor;document;docx;writer;text;letter;report;	text;process
 gl	word;processor;document;docx;writer;text;letter;report;	texto;procesador;documento;docx;odt;escribir;carta;informe;
 eu	word;processor;document;docx;writer;text;letter;report;	testua;prozesadorea;dokumentua;docx;odt;idatzi;gutuna;txostena;
 pt	word;processor;document;docx;writer;text;letter;report;	texto;processador;documento;docx;odt;escrever;carta;relatório;
+pt_BR	word;processor;document;docx;writer;text;letter;report;	texto;processador;documento;docx;odt;escrever;carta;relatório;
 uk	The Open Studio Handbook sample with the Navigation pane	Зразок «Open Studio Handbook» з панеллю навігації
 es	The Open Studio Handbook sample with the Navigation pane	El ejemplo «Open Studio Handbook» con el panel de navegación
 pl	The Open Studio Handbook sample with the Navigation pane	Przykład „Open Studio Handbook” z okienkiem nawigacji
@@ -57,6 +60,7 @@ ca@valencia	The Open Studio Handbook sample with the Navigation pane	L’exemple
 gl	The Open Studio Handbook sample with the Navigation pane	O exemplo «Open Studio Handbook» co panel de navegación
 eu	The Open Studio Handbook sample with the Navigation pane	«Open Studio Handbook» adibidea, nabigazio-panelarekin
 pt	The Open Studio Handbook sample with the Navigation pane	O exemplo «Open Studio Handbook» com o painel de navegação
+pt_BR	The Open Studio Handbook sample with the Navigation pane	O exemplo “Open Studio Handbook” com o painel de navegação
 uk	WordCraft is a fast, open-source word processor with a familiar ribbon: styles, tables, track changes, references, mail merge, and .docx, PDF, ODT, RTF, HTML and Markdown files. It can be driven by AI agents over MCP.	Tinta Texto — швидкий відкритий текстовий редактор зі звичною стрічкою: стилі, таблиці, відстеження змін, посилання, злиття для розсилки, а також файли .docx, PDF, ODT, RTF, HTML і Markdown. Ним можуть керувати ШІ-агенти через MCP.
 es	WordCraft is a fast, open-source word processor with a familiar ribbon: styles, tables, track changes, references, mail merge, and .docx, PDF, ODT, RTF, HTML and Markdown files. It can be driven by AI agents over MCP.	Tinta Texto es un procesador de textos rápido y de código abierto con una cinta de opciones conocida: estilos, tablas, control de cambios, referencias, combinación de correspondencia y archivos .docx, PDF, ODT, RTF, HTML y Markdown. Los agentes de IA pueden manejarlo mediante MCP.
 pl	WordCraft is a fast, open-source word processor with a familiar ribbon: styles, tables, track changes, references, mail merge, and .docx, PDF, ODT, RTF, HTML and Markdown files. It can be driven by AI agents over MCP.	Tinta Texto to szybki, otwarty edytor tekstu ze znajomą wstążką: style, tabele, śledzenie zmian, odwołania, korespondencja seryjna oraz pliki .docx, PDF, ODT, RTF, HTML i Markdown. Mogą nim sterować agenci AI przez MCP.
@@ -71,6 +75,7 @@ ca@valencia	WordCraft is a fast, open-source word processor with a familiar ribb
 gl	WordCraft is a fast, open-source word processor with a familiar ribbon: styles, tables, track changes, references, mail merge, and .docx, PDF, ODT, RTF, HTML and Markdown files. It can be driven by AI agents over MCP.	Tinta Texto é un procesador de textos rápido e de código aberto cunha cinta coñecida: estilos, táboas, control de cambios, referencias, combinación de correspondencia e ficheiros .docx, PDF, ODT, RTF, HTML e Markdown. Os axentes de IA poden manexalo mediante MCP.
 eu	WordCraft is a fast, open-source word processor with a familiar ribbon: styles, tables, track changes, references, mail merge, and .docx, PDF, ODT, RTF, HTML and Markdown files. It can be driven by AI agents over MCP.	Tinta Texto testu-prozesadore azkar eta kode irekikoa da, zinta ezagun batekin: estiloak, taulak, aldaketen jarraipena, erreferentziak, posta-konbinazioa eta .docx, PDF, ODT, RTF, HTML eta Markdown fitxategiak. AA agenteek MCP bidez gida dezakete.
 pt	WordCraft is a fast, open-source word processor with a familiar ribbon: styles, tables, track changes, references, mail merge, and .docx, PDF, ODT, RTF, HTML and Markdown files. It can be driven by AI agents over MCP.	O Tinta Texto é um processador de texto rápido e de código aberto, com um friso familiar: estilos, tabelas, controlo de alterações, referências, impressão em série e ficheiros .docx, PDF, ODT, RTF, HTML e Markdown. Pode ser controlado por agentes de IA através do MCP.
+pt_BR	WordCraft is a fast, open-source word processor with a familiar ribbon: styles, tables, track changes, references, mail merge, and .docx, PDF, ODT, RTF, HTML and Markdown files. It can be driven by AI agents over MCP.	O Tinta Texto é um processador de texto rápido e de código aberto, com uma faixa de opções familiar: estilos, tabelas, controle de alterações, referências, mala direta e arquivos .docx, PDF, ODT, RTF, HTML e Markdown. Pode ser controlado por agentes de IA por meio do MCP.
 uk	word processor;docx;document;writer;	текстовий редактор;docx;документ;текст;
 es	word processor;docx;document;writer;	procesador de textos;docx;documento;texto;
 pl	word processor;docx;document;writer;	edytor tekstu;docx;dokument;tekst;
@@ -85,3 +90,4 @@ ca@valencia	word processor;docx;document;writer;	processador de textos;docx;docu
 gl	word processor;docx;document;writer;	procesador de textos;docx;documento;texto;
 eu	word processor;docx;document;writer;	testu-prozesadorea;docx;dokumentua;testua;
 pt	word processor;docx;document;writer;	processador de texto;docx;documento;texto;
+pt_BR	word processor;docx;document;writer;	processador de texto;docx;documento;texto;

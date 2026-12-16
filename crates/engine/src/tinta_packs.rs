@@ -171,6 +171,20 @@ const SHIPPED: &[Shipped] = &[
         licence: "GPL-2.0-only",
         licences: &["cs-README.txt", "GPL-2.0.txt"],
     },
+    // Portuguese (Brazil): VERO, as craft-i18n's manifest records it (MPL-2.0). The patterns are
+    // craft-proof's own (hyph-utf8's `hyph-pt`), so the pack carries none. Portugal's dictionary
+    // (`pt_PT`: GPL, LGPL or MPL-1.1) is not shipped; `pt-PT` text is checked by the `pt-pt`
+    // Language pack when the person installs it.
+    Shipped {
+        locale: "pt-br",
+        name: "Português (Brasil)",
+        file: "pt_BR",
+        words: None,
+        hyphenation: None,
+        hyph_dic: None,
+        licence: "MPL-2.0",
+        licences: &["pt-BR-README.txt"],
+    },
     Shipped {
         locale: "de",
         name: "Deutsch (Deutschland)",
