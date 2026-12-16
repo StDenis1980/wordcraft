@@ -56,7 +56,7 @@ keeps in its own cache without installing them, from where they are.
 
 ## The extra pack (separate download)
 
-French, Romanian, Lithuanian, Polish, Italian, Czech and German are a separate download of
+French, Romanian, Lithuanian, Polish, Italian, Czech, German and Portuguese (Brazil) are a separate download of
 about 24 MB, so the main pack stays small. [`sources-extra.tsv`](sources-extra.tsv) lists them the same
 way; `fetch.sh DEST sources-extra.tsv` (Windows: `fetch.ps1 -Dest DEST -Manifest
 sources-extra.tsv`) fills a folder, and the Windows release script (`tinta-build-release.ps1` in
@@ -85,9 +85,12 @@ level, in UTF-8) when it writes the packs.
 | `pl_PL.aff`, `pl_PL.dic` | Polish | [sjp.pl](https://sjp.pl), from [LibreOffice dictionaries](https://github.com/LibreOffice/dictionaries/tree/master/pl_PL) | GPL, LGPL, MPL, Apache-2.0 or CC BY-SA, at your option |
 | `it_IT.aff`, `it_IT.dic` | Italian | Italian dictionary project, from [LibreOffice dictionaries](https://github.com/LibreOffice/dictionaries/tree/master/it_IT) | GPL-3.0 |
 | `cs_CZ.aff`, `cs_CZ.dic` | Czech | Czech dictionary (from csTeX), from [LibreOffice dictionaries](https://github.com/LibreOffice/dictionaries/tree/master/cs_CZ) | GPL-2.0 |
+| `pt_BR.aff`, `pt_BR.dic` | Portuguese (Brazil) | VERO by Raimundo Santos Moura, from [LibreOffice dictionaries](https://github.com/LibreOffice/dictionaries/tree/master/pt_BR) (readme: `licences/pt-BR-README.txt`) | MPL-2.0 as recorded in craft-i18n's `language-data/manifest.toml` (the readme names the LGPL-3.0 and the "Mozilla Public License" without a version) |
 | `de_DE.aff`, `de_DE.dic` | German (Germany, Austria) | `de_DE_frami`: igerman98 by Björn Jacke, extended by Franz Michael Baumann, from [LibreOffice dictionaries](https://github.com/LibreOffice/dictionaries/tree/master/de) | GPL-2.0 or GPL-3.0 |
 | `de_CH.aff`, `de_CH.dic` | German (Switzerland, Liechtenstein) | `de_CH_frami`: the same, with Swiss spelling, from [LibreOffice dictionaries](https://github.com/LibreOffice/dictionaries/tree/master/de) | GPL-2.0 or GPL-3.0 |
 | `hyph_cs_CZ.dic`, `hyph_ro_RO.dic` | Czech and Romanian hyphenation | Pavel Janík's conversion of the csTeX patterns; rospell's patterns (Adrian Stoica, Lucian Constantin); both from [LibreOffice dictionaries](https://github.com/LibreOffice/dictionaries) | GPL-2.0 (or later for Romanian) |
+
+Portuguese (Portugal) has no dictionary here: LibreOffice's `pt_PT` is GPL-2.0, LGPL-2.1 or MPL-1.1 (craft-i18n lists it as download-only), which the Craft licence list doesn't allow. `pt-PT` text is checked after installing the `pt-pt` Language pack in File › Options › Language; its hyphenation is the built-in Portuguese one.
 
 The extra pack carries its own copies of the licence texts it needs, so it stands alone.
 

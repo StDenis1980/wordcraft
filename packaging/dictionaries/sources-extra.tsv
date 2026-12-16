@@ -1,5 +1,5 @@
 # Tinta Office extra spelling dictionaries: a separate download (about 24 MB) for French,
-# Romanian, Lithuanian, Polish, Italian, Czech and German (Germany and Switzerland), so the main pack stays small. Same columns as
+# Romanian, Lithuanian, Polish, Italian, Czech, German (Germany and Switzerland) and Portuguese (Brazil), so the main pack stays small. Same columns as
 # sources.tsv: the file's path in the folder, its source (pinned to a commit), its SHA-256, the
 # languages it serves, and the licence of a dictionary file (- for a licence or readme text).
 # `fetch.sh DEST sources-extra.tsv` (or `fetch.ps1 -Dest DEST -Manifest sources-extra.tsv`) fills a
@@ -34,3 +34,6 @@ de_CH.aff	https://raw.githubusercontent.com/LibreOffice/dictionaries/4f1df64b2e8
 de_CH.dic	https://raw.githubusercontent.com/LibreOffice/dictionaries/4f1df64b2e8e14751aa7c2205d170ca016071315/de/de_CH_frami.dic	80a4df38cdc3e16d2f042f8eba4a99668ab9c075662e4262c62f8bba46c7bd16	de	GPL-2.0 OR GPL-3.0
 hyph_cs_CZ.dic	https://raw.githubusercontent.com/LibreOffice/dictionaries/4f1df64b2e8e14751aa7c2205d170ca016071315/cs_CZ/hyph_cs_CZ.dic	a378d024438b446ac0524237dc6d728dc520550db5fe0fb1fdbb47c2ee0ca525	cs	GPL-2.0
 hyph_ro_RO.dic	https://raw.githubusercontent.com/LibreOffice/dictionaries/4f1df64b2e8e14751aa7c2205d170ca016071315/ro/hyph_ro_RO.dic	24adbfe7cc2267ea5ce4afd34f7d69da5a9163ef3dd57b158bbb196b9d651e94	ro	GPL-2.0
+pt_BR.aff	https://raw.githubusercontent.com/LibreOffice/dictionaries/4f1df64b2e8e14751aa7c2205d170ca016071315/pt_BR/pt_BR.aff	21d8ad2a769a60e17e2b5ea4ef11d4d593a58b9e2a82d642ef82d6a4c5523865	pt-br	MPL-2.0
+pt_BR.dic	https://raw.githubusercontent.com/LibreOffice/dictionaries/4f1df64b2e8e14751aa7c2205d170ca016071315/pt_BR/pt_BR.dic	a38bfb26b68ece2834e79fe83e48d5792652970ace12db89d1b9674bf9933183	pt-br	MPL-2.0
+licences/pt-BR-README.txt	https://raw.githubusercontent.com/LibreOffice/dictionaries/4f1df64b2e8e14751aa7c2205d170ca016071315/pt_BR/README_en.txt	bb064f3db7ba5f5536da7d079773f692c5f928822e8aebc3d78259ff6cceb9e5	pt-br	-

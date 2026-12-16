@@ -248,3 +248,38 @@ fn the_extra_packs_czech_and_romanian_patterns_hyphenate() {
     assert_eq!(got, ["fak-tu-ra", "fac-tu-ra"]);
     assert!(again.written.contains(&"cs".to_string()), "{again:?}");
 }
+
+/// Portuguese (Brazil) ships in the extra pack as a `pt-br` pack under its recorded licence, and
+/// Brazil's and Portugal's tags both break words at the same built-in Portuguese patterns: the
+/// pack carries none, and `pt-PT` has no pack of its own here.
+#[test]
+fn portuguese_brazil_ships_and_both_portuguese_tags_hyphenate_alike() {
+    use wordcraft_proof::ProofLang;
+    let _g = crate::custom_dict::DICT_TEST_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let root = temp("pt");
+    let dict = root.join("dictionaries");
+    std::fs::create_dir_all(dict.join("licences")).unwrap();
+    std::fs::write(dict.join("pt_BR.aff"), "SET UTF-8\n").unwrap();
+    std::fs::write(dict.join("pt_BR.dic"), "2\ncoração\nãõçáéíóúâêô\n").unwrap();
+    std::fs::write(dict.join("licences").join("pt-BR-README.txt"), "VERO readme\n").unwrap();
+    let packs = root.join("packs");
+    let done = seed_into(&packs, &[dict]);
+    assert_eq!(done.written, ["pt-br"], "{done:?}");
+    let pack = packs.join("pt-br");
+    let toml = read(&pack.join("pack.toml"));
+    assert!(toml.contains("licence = \"MPL-2.0\"") && toml.contains("name = \"Português (Brasil)\""), "{toml}");
+    assert!(!pack.join("hyphenation.pat").exists(), "the built-in Portuguese patterns are used");
+    assert_eq!(read(&pack.join("LICENCES").join("pt-BR-README.txt")), "VERO readme\n");
+    assert!(!packs.join("pt-pt").exists(), "no Portugal dictionary is shipped");
+
+    wordcraft_proof::packs::set_packs_dir(Some(packs));
+    let lang = |t: &str| ProofLang::from_tag(Some(t));
+    let spelled = (wordcraft_proof::is_correct_in("coração", lang("pt-BR")), wordcraft_proof::is_correct_in("corasão", lang("pt-BR")));
+    let word = "computador";
+    let (br, pt) = (shown(word, lang("pt-BR")), shown(word, lang("pt-PT")));
+    wordcraft_proof::packs::set_packs_dir(None);
+    let _ = std::fs::remove_dir_all(&root);
+    assert_eq!(spelled, (true, false));
+    assert_ne!(br, word, "Brazilian Portuguese breaks at syllables");
+    assert_eq!(br, pt, "Portugal's tag reads the same patterns");
+}
