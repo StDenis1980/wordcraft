@@ -3192,3 +3192,17 @@ fn style_revisions_continue_xml_id_sequence_past_body() {
     assert!(styles_xml.contains(r#"<w:rPrChange w:id="2""#), "styles.xml continues with w:id=2: {styles_xml}");
     assert!(!styles_xml.contains(r#"<w:rPrChange w:id="1""#), "styles.xml must not restart at w:id=1: {styles_xml}");
 }
+
+// Tinta Office: a header holding only a table opened without the paragraph a save writes after
+// it, so the document gained pages once saved.
+#[test]
+fn header_ending_in_a_table_reads_as_it_will_be_saved() {
+    let mut d = Document::from_text("Body");
+    let header = d.add_part(PartKind::Header, vec![Arc::new(Block::Table(Table::new(2, 1, 100.0)))]);
+    d.last_section.headers.default = Some(header);
+    // The model conversion, without the writer's own trailing paragraph in between.
+    let opened = wordcraft_docx::from_shared_model(wordcraft_docx::to_shared_model(&d).expect("to")).expect("from");
+    let count = |d: &Document| d.parts[&d.last_section.headers.default.expect("header")].blocks.len();
+    assert_eq!(count(&opened), 2);
+    assert_eq!(count(&rt(&opened)), 2);
+}

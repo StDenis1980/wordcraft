@@ -6,6 +6,7 @@ use std::sync::Arc;
 use craft_docx::DocxError;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
+use wordcraft_doc::PartKind;
 
 pub(crate) fn convert<T, U>(value: T) -> Result<U, DocxError>
 where
@@ -274,6 +275,16 @@ pub fn from_shared_model(mut source: craft_wordmodel::Document) -> Result<wordcr
     document.body = blocks_from_shared(body, &mut graphics)?;
     document.last_section = convert(last_section)?;
     document.parts = parts.into_iter().map(|(id, part)| Ok((id, part_value_from_shared(part, &mut graphics)?))).collect::<Result<_, DocxError>>()?;
+    // Tinta Office: a header or footer whose table comes last has no paragraph after it. Writing it
+    // adds one, so add it on reading too: else the document opens on fewer pages than it has
+    // after it is saved and reopened.
+    for part in document.parts.values_mut() {
+        if matches!(part.kind, PartKind::Header | PartKind::Footer)
+            && matches!(part.blocks.last().map(|b| &**b), Some(wordcraft_doc::Block::Table(_)))
+        {
+            part.blocks.push(wordcraft_doc::para_block(wordcraft_doc::Paragraph::new()));
+        }
+    }
     document.styles = Arc::new(styles_from_shared((*styles).clone())?);
     document.numbering = Arc::new(convert((*numbering).clone())?);
     document.comments = convert(comments)?;
