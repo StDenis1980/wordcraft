@@ -118,6 +118,7 @@ edit.redo	reads_document
 edit.repeat	reads_document
 edit.replace	changes_document,reads_document
 edit.replaceAll	changes_document,reads_document
+edit.replaceParagraphText	changes_document,reads_document
 edit.spike	changes_document,reads_document
 edit.undo	reads_document
 edit.undoHistory	reads_document

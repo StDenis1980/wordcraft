@@ -811,6 +811,43 @@ fn inspect_languages(doc: &wordcraft_doc::Document, p: &wordcraft_doc::Paragraph
     }
 }
 
+/// Most paragraphs [`story_paragraphs`] lists for one story or table.
+const MAX_LISTED_PARAGRAPHS: usize = 500;
+
+/// The paragraphs of `blocks` with the `path` each takes in edit.replaceParagraphText and
+/// document.paragraph: `[block]` in a story, `[block, row, cell, block]` in a table cell
+/// (tintaoffice-web#67). `prefix` is the path of the container's own table block, if any.
+/// False when a limit cut the list short.
+fn story_paragraphs(blocks: &wordcraft_doc::Blocks, prefix: &[u32], depth: usize, out: &mut Vec<Value>) -> bool {
+    if depth > MAX_STORY_DEPTH {
+        return false;
+    }
+    for (i, b) in blocks.iter().enumerate() {
+        let mut path = prefix.to_vec();
+        path.push(i as u32);
+        match &**b {
+            Block::Para(p) => {
+                if out.len() >= MAX_LISTED_PARAGRAPHS {
+                    return false;
+                }
+                out.push(json!({"path": path, "text": p.plain_text()}));
+            }
+            Block::Table(t) => {
+                for (r, row) in t.rows.iter().enumerate() {
+                    for (c, cell) in row.cells.iter().enumerate() {
+                        let mut cell_prefix = path.clone();
+                        cell_prefix.extend([r as u32, c as u32]);
+                        if !story_paragraphs(&cell.blocks, &cell_prefix, depth + 1, out) {
+                            return false;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    true
+}
+
 /// Structure for agents: blocks with text and formatting summary, selection, stats.
 fn inspect(s: &mut Session, v: &Value) -> CmdResult {
     let with_text = p::bool(v, "text").unwrap_or(true);
@@ -880,7 +917,20 @@ fn inspect(s: &mut Session, v: &Value) -> CmdResult {
                             .collect()
                     })
                     .collect();
-                blocks.push(json!({"index": i, "type": "table", "rows": t.rows.len(), "cols": t.cols(), "style": t.props.style, "cells": cells}));
+                let mut b = json!({"index": i, "type": "table", "rows": t.rows.len(), "cols": t.cols(), "style": t.props.style, "cells": cells});
+                // Where each cell paragraph is, for edit.replaceParagraphText.
+                let mut paragraphs = Vec::new();
+                let mut complete = true;
+                for (r, row) in t.rows.iter().enumerate() {
+                    for (c, cell) in row.cells.iter().enumerate() {
+                        complete &= story_paragraphs(&cell.blocks, &[i as u32, r as u32, c as u32], 1, &mut paragraphs);
+                    }
+                }
+                b["cellParagraphs"] = json!(paragraphs);
+                if !complete {
+                    b["cellParagraphsTruncated"] = json!(true);
+                }
+                blocks.push(b);
             }
         }
     }
@@ -891,6 +941,11 @@ fn inspect(s: &mut Session, v: &Value) -> CmdResult {
         .iter()
         .map(|(id, p)| {
             let mut o = json!({"id": id, "kind": p.kind, "text": s.doc.plain_text(StoryRef::Part(*id))});
+            let mut paragraphs = Vec::new();
+            if !story_paragraphs(&p.blocks, &[], 0, &mut paragraphs) {
+                o["paragraphsTruncated"] = json!(true);
+            }
+            o["paragraphs"] = json!(paragraphs);
             let mut fields = Vec::new();
             let complete = story_fields(&p.blocks, 0, &mut fields) && range_fields(&s.doc, StoryRef::Part(*id), &mut fields);
             if !fields.is_empty() {
