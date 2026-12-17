@@ -4,7 +4,7 @@
 
 use wordcraft_doc::numbering::Counters;
 use wordcraft_doc::props::{Align, Border, Borders, HeightRule, Rgb, TextDirection, VAlign, VMerge};
-use wordcraft_doc::styles::{PartSet, TablePart, TableStyleProps};
+use wordcraft_doc::styles::{PartSet, StyleKind, TablePart, TableStyleProps};
 use wordcraft_doc::{Block, Blocks, Paragraph, Row, StoryRef, Table};
 use wordcraft_geom::Rect;
 
@@ -219,6 +219,12 @@ fn natural_length(items: &[Placed]) -> f32 {
     }
     // A little slack, so laying the text out again at this length doesn't wrap it.
     len + 0.5
+}
+
+/// Whether the document's file names a default table style (`w:default`), which tables without
+/// a style of their own take.
+fn has_default_table_style(ctx: &Ctx) -> bool {
+    ctx.doc.styles.styles.iter().any(|s| s.default && s.kind == StyleKind::Table)
 }
 
 /// The table's style with its based-on chain merged.
@@ -492,16 +498,16 @@ fn last_cell_right_margin_in(t: &Table, def: [f32; 4]) -> f32 {
 }
 
 /// How far an older-mode document (compatibility mode below 15) moves a table in the text out
-/// past its indent. With an explicit indent (`w:tblInd`, even 0) Word lines the first cell's text
-/// up with the text around the table, so the distance is the first cell's own left margin
-/// (`w:tcMar`, else the table's default). Without one Word doesn't move the table out at all: its
-/// edge stays on the margin and the text is in by the cell's margin (#3407). The indent can also
-/// come from the table's style (older-mode files often leave it to the default table style), and
-/// the model doesn't keep a style's indent, so a table with a style can't be told from one with
-/// an indent: it moves out as before. Only a table with no style, and no indent of its own, is
-/// known to have none.
-fn legacy_outdent(t: &Table, style: Option<&TableStyleProps>, def: [f32; 4]) -> f32 {
-    if t.props.indent.is_some() || style.is_some() { first_cell_left_margin_in(t, def) } else { 0.0 }
+/// past its indent. With an indent (`w:tblInd`, even 0) Word lines the first cell's text up with
+/// the text around the table, so the distance is the first cell's own left margin (`w:tcMar`,
+/// else the table's default). Without one Word doesn't move the table out at all: its edge stays
+/// on the margin and the text is in by the cell's margin (#3407). The indent can also come from a
+/// table style, and the model doesn't keep a style's indent, so a table that names a style, or
+/// takes the document's default table style (Word's own "Normal Table" sets `w:tblInd` 0), moves
+/// out as if it had one. Only a table with neither, and no indent of its own, is known to have
+/// none.
+fn legacy_outdent(t: &Table, styled: bool, def: [f32; 4]) -> f32 {
+    if t.props.indent.is_some() || styled { first_cell_left_margin_in(t, def) } else { 0.0 }
 }
 
 /// What a table style gives the cells in one set of parts: shading, vertical alignment and each
@@ -771,7 +777,7 @@ fn table_frame(ctx: &mut Ctx, t: &Table, avail: f32, depth: usize, in_cell: bool
         // side: with a left margin of 10 pt and a right one of 2 pt its text ends 8 pt past the
         // right margin, as in Word (#8517, measured in Word for Windows). A floating one isn't
         // moved ([`float_offset_shift`]).
-        indent - legacy_outdent(t, style, margins_def)
+        indent - legacy_outdent(t, style.is_some() || has_default_table_style(ctx), margins_def)
     };
     // The reading view fits the table into what the start offset leaves of the column, mirrored or not (#7988).
     // Keep at least half the fitted width so the position clamp can reduce an excessive indent (#8063).

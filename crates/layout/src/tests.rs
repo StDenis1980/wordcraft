@@ -407,6 +407,40 @@ fn legacy_table_outdent_stays_for_a_table_with_a_style() {
     assert!(near(x, 5.65), "Word 2013 mode: {x}");
 }
 
+/// A table with no style and no `w:tblInd` still takes the document's default table style, as
+/// every file Word writes has one ("Normal Table", `w:tblInd` 0): in an older mode it moves out,
+/// and its text sits on the body text.
+#[test]
+fn legacy_table_outdent_follows_the_default_table_style() {
+    let text_x = |default_style: bool| {
+        let mut d = Document::new();
+        d.settings.compat_mode = Some(12);
+        if default_style {
+            let s = Arc::make_mut(&mut d.styles).styles.iter_mut().find(|s| s.id == "TableNormal").expect("built-in table style");
+            s.default = true;
+        }
+        let mut table = Table::new(1, 2, 400.0);
+        table.props.style = None;
+        table.props.indent = None;
+        table.props.cell_margins = Some([0.0, 4.15, 0.0, 5.4]);
+        for c in &mut table.rows[0].cells {
+            c.props.margins = None;
+            c.blocks = vec![wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text("Alpha", Default::default()))];
+        }
+        d.body = vec![Arc::new(Block::Table(table))];
+        let l = lay(&d);
+        let x = l.pages[0].items.iter().find_map(|i| match i {
+            Placed::Lines { para, x, .. } => Some(x + para.lines[0].cl_left(para.lines[0].c0).unwrap_or(0.0)),
+            _ => None,
+        });
+        x.unwrap() - d.last_section.margin_left
+    };
+    let x = text_x(true);
+    assert!(x.abs() < 0.01, "default table style: {x}");
+    let x = text_x(false);
+    assert!((x - 4.15).abs() < 0.01, "no default table style: {x}");
+}
+
 #[test]
 fn legacy_table_contextual_spacing_flag_keeps_after_space() {
     crate::test_fonts();
