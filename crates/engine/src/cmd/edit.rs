@@ -165,6 +165,8 @@ pub fn specs() -> Vec<CommandSpec> {
         .pure(),
         CommandSpec::new("edit.replaceAll", "Replace All", "Home › Editing › Replace", replace_all)
             .params(r#"{"text": string, "with": string (^p ^t ^& ^c …; \\1 with wildcards; with regex also $1 ${n} ${name} $0 $$ \\1 \\n (paragraph mark) \\t), …options of edit.find} (with AutoFormat's smart quotes on, a " or ' typed in `with` goes in curly by the character before it, as typing does, except with regex or special: false (taken as written); ^034 and ^039 stay straight; a match that already reads so, curled the same kind, is left and not counted); replaces in the main text, headers, footers, footnotes, endnotes and text boxes, wherever the caret is"#),
+        CommandSpec::new("edit.replaceParagraphText", "Replace Paragraph Text", "Agents", replace_paragraph_text)
+            .params(r#"{"path": [int] (the paragraph: [block] in a story, [block, row, cell, block] in a table cell), "story"?: "body" | {"part": n} (default body; headers, footers, notes and text boxes are parts, listed by document.inspect), "text": string (no line breaks)} replaces the text of that one paragraph and keeps its paragraph mark, so paragraphs never merge; the new text takes the formatting of the paragraph's first character; returns {"replaced": true, "old": the previous text}; one undo step"#),
         CommandSpec::new("edit.goto", "Go To", "Home › Editing › Find", goto)
             .key("Mod+Alt+G / F5")
             .params(r#"{"page"?: n, "pageBy"?: int (pages forward, negative back, from the caret's page), "bookmark"?: string (selects its text), "paragraph"?: n}; none opens Find and Replace on its Go To tab"#)
@@ -909,6 +911,37 @@ fn replace_all(s: &mut Session, v: &Value) -> CmdResult {
     }
     s.status = format!("All done. We made {n} replacements.");
     Ok(json!({"replaced": n}))
+}
+
+/// Replace the whole text of one paragraph, in the body, a table cell or another story, leaving
+/// its paragraph mark alone (tintaoffice-web#67). The selection covers the paragraph's text and the
+/// ordinary typing path replaces it, so protection, content controls, Track Changes and undo
+/// behave as for typing over a selection.
+fn replace_paragraph_text(s: &mut Session, v: &Value) -> CmdResult {
+    let path: Vec<u32> =
+        serde_json::from_value(v.get("path").cloned().ok_or_else(|| CmdError::Params("`path` (a list of numbers) is required".into()))?)
+            .map_err(|e| CmdError::Params(format!("`path`: {e}")))?;
+    let text = v.get("text").and_then(Value::as_str).ok_or_else(|| CmdError::Params("`text` (string) is required".into()))?;
+    if text.contains(['\r', '\n', '\u{2028}', '\u{2029}']) {
+        return Err(CmdError::Params("`text` must not contain line breaks: it replaces one paragraph".into()));
+    }
+    let story = match v.get("story") {
+        None | Some(Value::Null) => StoryRef::Body,
+        Some(x) => serde_json::from_value(x.clone()).map_err(|e| CmdError::Params(format!("`story`: {e}")))?,
+    };
+    let path = Path(path);
+    let (old, len) = {
+        let p = s.doc.para(story, &path).ok_or_else(|| CmdError::Params("no paragraph there".into()))?;
+        (p.plain_text(), p.len())
+    };
+    let saved = s.sel.clone();
+    s.sel = Selection { anchor: Pos::new(story, path.clone(), 0), focus: Pos::new(story, path, len) };
+    let done = if text.is_empty() { delete_selection(s).map(|_| ()) } else { super::paste_text(s, text) };
+    if let Err(e) = done {
+        s.sel = saved;
+        return Err(e);
+    }
+    Ok(json!({"replaced": true, "old": old}))
 }
 
 /// Replace the matches of one story, last first.
