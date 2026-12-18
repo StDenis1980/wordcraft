@@ -198,6 +198,7 @@ The same gaps grouped the way the parity documents are, for agents working in on
 - **Hardware gaps:** #6, #12, #28; scanner/Continuity Camera insert; KDE soft text (#140).
 - **Localization gaps:** #8, #11, #16, #17; native-speaker review of every catalog (human).
 - **Stability and performance gaps:** #3, #20.
+  - Measured 2026-12-18 for #20 (release `wordcraft-cli`, 4-core Linux container, synthetic text-only .docx, one paragraph style, no pictures): 1,261 pages open and count pages in 4.7 s at 480 MiB peak, 2,520 pages in 9.2 s at 927 MiB; PDF export adds nothing noticeable (3.1 s and 6.1 s in all); a document with 500 small pictures and 100 tables, 1,261 pages, 4.1 s at 506 MiB. Layout costs about 1.6–3.7 ms and 0.37 MiB a page (100 pages: 0.9 s, 121 MiB), linear, with no step. Open and save without layout: 2,520 pages in 0.7 s at 96 MiB. Five typed characters before rendering page 2,000 add no measurable time to the 4 s the layout takes. The memory per page, not the time, is the figure to cut for 1,000-page books; real documents with fonts, fields and styles are not measured.
 
 Complete positive percentage rows rounded down by at most one fiftieth-percent unit keep their preferred widths. Shared boundaries retain horizontal spans and reject missing or conflicting preferences. Larger deficits and totals above 100% beyond floating-point roundoff retain the existing grid. Original native Word controls cover the rounding case; automatic widths and conflicting preferences remain separate parity gaps.
 
