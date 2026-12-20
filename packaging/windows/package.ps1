@@ -117,10 +117,10 @@ Copy-Item (Join-Path $Root 'assets\file-icons\*.ico') (Join-Path $Stage 'icons')
 
 & (Join-Path $PSScriptRoot 'sign.ps1') (Join-Path $Stage 'wordcraft.exe') (Join-Path $Stage 'wordcraft-cli.exe')
 
-# Required notices ship in every MSI, independently of optional craft-fonts.
+# Required notices and the licence texts ship in every MSI, independently of optional craft-fonts. The installer\n# has no licence page (like the other Tinta Office apps): the texts are installed with the app instead.
 $AppNotices = Join-Path $Stage 'app-notices'
 New-Item -ItemType Directory -Force -Path $AppNotices | Out-Null
-Copy-Item -LiteralPath (Join-Path $Root 'NOTICE'), (Join-Path $Root 'ATTRIBUTION.md') -Destination $AppNotices
+Copy-Item -LiteralPath (Join-Path $Root 'NOTICE'), (Join-Path $Root 'ATTRIBUTION.md'), (Join-Path $Root 'LICENSE-MIT'), (Join-Path $Root 'LICENSE-APACHE') -Destination $AppNotices
 
 # Tinta Office: the spelling dictionaries (packaging/dictionaries) ship in a dictionaries folder
 # next to wordcraft.exe, where the app finds them, with their licences.
@@ -141,36 +141,6 @@ if ($env:CRAFT_FONTS_DIR) {
 # ---- end font notices for the MSI --------------------------------------------------------------
 
 # ---- MSI ---------------------------------------------------------------------------------------
-# The installer's welcome page shows the license: build its RTF from LICENSE-MIT and LICENSE-APACHE
-# so it never drifts from them. Hard-wrapped lines are rejoined into paragraphs so the text wraps
-# to the dialog's width.
-function ConvertTo-RtfText([string] $Text) {
-  $sb = [System.Text.StringBuilder]::new()
-  foreach ($ch in $Text.ToCharArray()) {
-    $c = [int] $ch
-    if ($c -eq 0x5C -or $c -eq 0x7B -or $c -eq 0x7D) { [void] $sb.Append('\').Append($ch) }
-    elseif ($c -gt 127) { [void] $sb.Append("\u$(if ($c -gt 32767) { $c - 65536 } else { $c })?") }
-    else { [void] $sb.Append($ch) }
-  }
-  return $sb.ToString()
-}
-$paragraphs = [System.Collections.Generic.List[string]]::new()
-$paragraphs.Add("\b $(ConvertTo-RtfText $AppTitle)\b0")
-$paragraphs.Add((ConvertTo-RtfText "$AppTitle is the Tinta Office build of WordCraft (https://github.com/storytold/wordcraft), from the source at https://github.com/StDenis1980/wordcraft. It is dual-licensed under the MIT License or the Apache License, Version 2.0, at your option. Both license texts follow. Bundled fonts and other third-party material keep their own open licenses, listed in NOTICE and ATTRIBUTION.md in the source."))
-foreach ($file in 'LICENSE-MIT', 'LICENSE-APACHE') {
-  $title = $true  # each file opens with its license's name: show it bold
-  foreach ($para in ((Get-Content -Raw (Join-Path $Root $file)) -split '\r?\n\s*\r?\n')) {
-    $joined = (($para -split '\r?\n') | ForEach-Object { $_.Trim() } | Where-Object { $_ }) -join ' '
-    if (-not $joined) { continue }
-    $paragraphs.Add($(if ($title) { "\b $(ConvertTo-RtfText $joined)\b0" } else { ConvertTo-RtfText $joined }))
-    $title = $false
-  }
-}
-$LicenseRtf = Join-Path $Stage 'license.rtf'
-$rtf = '{\rtf1\ansi\ansicpg1252\deff0{\fonttbl{\f0\fswiss\fcharset0 Tahoma;}}\viewkind4\uc1\pard\sa120\f0\fs16 ' +
-  ($paragraphs -join "\par`r`n") + "\par`r`n}`r`n"
-[System.IO.File]::WriteAllText($LicenseRtf, $rtf, [System.Text.Encoding]::ASCII)
-
 # Two MSIs from one source: per-machine (Program Files, needs admin) and per-user (#39: no admin,
 # into %LOCALAPPDATA%\Programs; see wordcraft.wxs). The per-user name puts "user" before the arch
 # so the per-machine MSI sorts first: the shared windows-arm64 workflow installs the first *.msi
@@ -180,10 +150,9 @@ $UserMsi = Join-Path $Dist "$AppSlug-$Version-windows-user-$Arch.msi"
 foreach ($build in @(@($Msi, 'perMachine'), @($UserMsi, 'perUserOrMachine'))) {
   $out = $build[0]
   Invoke-Native "wix build ($($build[1]))" {
-    wix build (Join-Path $PSScriptRoot 'wordcraft.wxs') -arch $Arch `
-      -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext `
+    wix build (Join-Path $PSScriptRoot 'wordcraft.wxs') (Join-Path $PSScriptRoot 'installer-ui.wxs') -arch $Arch `
+      -ext WixToolset.Util.wixext `
       -d "Version=$MsiVersion" -d "BinDir=$Stage" -d "IconPath=$(Join-Path $Root 'assets\app-icon\wordcraft.ico')" `
-      -d "LicenseRtf=$LicenseRtf" `
       -d "AppNoticesDir=$AppNotices" -d "DocsDir=$Docs" -d "HasCraftFontLicences=$HasCraftFontLicences" -d "Scope=$($build[1])" `
       -d "DictionariesDir=$Dictionaries" `
       -o $out

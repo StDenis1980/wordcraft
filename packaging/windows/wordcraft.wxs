@@ -1,16 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Tinta Texto MSI, the Tinta Office build of WordCraft (WiX Toolset v5: `dotnet tool install -g wix`,
-  plus its UI and Util extensions: `wix extension add -g WixToolset.UI.wixext/5.0.2` and the same
-  for WixToolset.Util.wixext). Built by package.ps1:
+  plus its Util extension: `wix extension add -g WixToolset.Util.wixext/5.0.2`). Built by package.ps1:
 
-    wix build wordcraft.wxs -arch x64 -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext
-      -d Version=1.2.3 -d BinDir=... -d IconPath=... -d LicenseRtf=... -d DictionariesDir=...
+    wix build wordcraft.wxs installer-ui.wxs -arch x64 -ext WixToolset.Util.wixext
+      -d Version=1.2.3 -d BinDir=... -d IconPath=... -d DictionariesDir=...
       [-d Scope=perUserOrMachine] -o out.msi
 
   Per-machine install into Program Files\Tinta Office\Tinta Texto with Start Menu and desktop
-  shortcuts. The
-  installer shows the standard WiX dialogs: welcome + license, progress, and a finish page.
+  shortcuts. The installer shows welcome, progress and finish dialogs (installer-ui.wxs), without a
+  licence page.
 
   Product identity (keep in sync with the brand values in .cargo/config.toml): name "Tinta Texto",
   manufacturer "Tinta Office", ProgIds TintaTexto.*, Capabilities under Software\Tinta Office\Tinta Texto,
@@ -35,7 +34,7 @@
 <?ifndef Scope?>
 <?define Scope = perMachine?>
 <?endif?>
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <?ifndef HasCraftFontLicences ?>
   <?define HasCraftFontLicences=0 ?>
   <?endif ?>
@@ -60,22 +59,27 @@
     <Property Id="ARPURLUPDATEINFO" Value="https://github.com/StDenis1980/wordcraft/releases" />
     <Property Id="ARPHELPLINK" Value="https://github.com/StDenis1980/wordcraft/issues" />
 
-    <!-- Installer UI (#198): WixUI_Minimal is welcome + license, progress, then a finish page so
-         people can see the install worked. Its dialogs and bitmaps are WiX's own
-         (WixToolset.UI.wixext); package.ps1 builds the license RTF from LICENSE-MIT and
-         LICENSE-APACHE. The finish page offers to launch Tinta Texto (ticked by default) through
-         WixShellExec (WixToolset.Util.wixext); silent installs (/qn) never show it. -->
-    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
-    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch Tinta Texto" />
-    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <!-- Installer UI (installer-ui.wxs): the same text-only dialogs as the other Tinta Office apps:
+         welcome (with the desktop-shortcut checkbox), progress, and a finish page. No licence page
+         and no "I accept" box: the licence texts are installed in the app folder (AppNotices). The
+         finish page offers to launch Tinta Texto (ticked by default) through WixShellExec
+         (WixToolset.Util.wixext); silent installs (/qn) never show it. -->
+    <Property Id="LAUNCHAPPONEXIT" Value="1" />
     <Property Id="WixShellExecTarget" Value="[#WordcraftExe]" />
     <CustomAction Id="LaunchWordcraft" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixShellExec"
         Impersonate="yes" Return="ignore" />
-    <UI>
-      <ui:WixUI Id="WixUI_Minimal" />
-      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchWordcraft"
-          Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
-    </UI>
+    <!-- Desktop shortcut: on by default for a first install, a checkbox in the welcome dialog, and
+         INSTALLDESKTOPSHORTCUT=0 on the msiexec command line for unattended installs. An update
+         keeps it only if it is still on the desktop. A value given on the command line wins. -->
+    <Property Id="INSTALLDESKTOPSHORTCUT" Secure="yes" />
+    <Property Id="EXISTINGDESKTOPSHORTCUT">
+      <DirectorySearch Id="DesktopSearch" Path="[DesktopFolder]" Depth="0">
+        <FileSearch Name="Tinta Texto.lnk" />
+      </DirectorySearch>
+    </Property>
+    <SetProperty Id="INSTALLDESKTOPSHORTCUT" Value="1" After="AppSearch" Sequence="first"
+        Condition="NOT INSTALLDESKTOPSHORTCUT AND (NOT WIX_UPGRADE_DETECTED OR EXISTINGDESKTOPSHORTCUT)" />
+    <UIRef Id="TintaTextoInstallerUI" />
 
     <StandardDirectory Id="ProgramFiles6432Folder">
       <Directory Id="MANUFACTURERFOLDER" Name="Tinta Office">
@@ -127,7 +131,8 @@
       <!-- Desktop shortcut, like the other Tinta Office apps. Not advertised, so it targets the
            exe's path and shows the exe's own icon, which survives major upgrades. The HKMU key path
            lets uninstall remove it in both the per-machine and the per-user package. -->
-      <Component Id="WordcraftDesktopShortcut" Directory="DesktopFolder" Guid="200732B4-305A-4AA0-8CD9-9587E06C4BA8">
+      <Component Id="WordcraftDesktopShortcut" Directory="DesktopFolder" Guid="200732B4-305A-4AA0-8CD9-9587E06C4BA8"
+          Condition="INSTALLDESKTOPSHORTCUT = 1">
         <Shortcut Id="DesktopShortcut" Name="Tinta Texto" Description="Tinta Texto word processor"
             Target="[#WordcraftExe]" WorkingDirectory="INSTALLFOLDER" />
         <RegistryValue Root="HKMU" Key="Software\Tinta Office\Tinta Texto\Shortcuts" Name="Desktop" Type="integer" Value="1" KeyPath="yes" />
