@@ -13,6 +13,7 @@ pub mod command_access;
 pub mod custom_dict;
 pub(crate) mod doc_state;
 pub mod file_access;
+pub mod font_download;
 pub(crate) mod ime;
 pub mod io;
 mod io_ext;

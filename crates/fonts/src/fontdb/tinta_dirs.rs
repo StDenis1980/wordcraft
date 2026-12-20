@@ -45,7 +45,20 @@ pub(super) fn dirs() -> Vec<PathBuf> {
     let local = std::env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty()).map(PathBuf::from);
     let home = std::env::var_os("HOME").filter(|v| !v.is_empty()).map(PathBuf::from);
     dirs.extend(office_cloud_font_dirs(local.as_deref(), home.as_deref()));
+    dirs.extend(font_store_dir());
     dirs
+}
+
+/// The folder the Craft font store installs downloaded fonts into, shared by every Craft app: a
+/// font the user downloaded from Google Fonts in one app is found by the others, and in later runs.
+#[cfg(not(target_arch = "wasm32"))]
+fn font_store_dir() -> Option<PathBuf> {
+    craft_font_catalog::font_store_dir(&craft_font_catalog::FontEnv::from_process())
+}
+
+#[cfg(target_arch = "wasm32")]
+fn font_store_dir() -> Option<PathBuf> {
+    None
 }
 
 #[cfg(test)]

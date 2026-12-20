@@ -56,6 +56,7 @@ const READS_DISK: &[&str] = &[
 
 /// Commands that write files.
 const WRITES_DISK: &[&str] = &[
+    "font.install",
     "file.save",
     "file.saveAs",
     "file.saveTemplate",
@@ -79,8 +80,15 @@ const WRITES_DISK: &[&str] = &[
 ];
 
 /// Commands that may reach the network.
-const NETWORK: &[&str] =
-    &["proof.packs", "proof.installPack", "review.suggestWords", "review.suggestWordsAuto", "review.suggestedWords", "tools.errorReports"];
+const NETWORK: &[&str] = &[
+    "font.install",
+    "proof.packs",
+    "proof.installPack",
+    "review.suggestWords",
+    "review.suggestWordsAuto",
+    "review.suggestedWords",
+    "tools.errorReports",
+];
 
 /// Commands that print.
 const PRINT: &[&str] = &["file.print", "mailings.printDocuments"];

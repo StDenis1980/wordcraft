@@ -22,3 +22,7 @@ unicode-bidi = { workspace = true }
 unicode-script = { workspace = true }
 log = { workspace = true }
 serde_json = { workspace = true }
+
+# Where the font store installs fonts the user downloaded (the one folder every Craft app reads).
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+craft-font-catalog = { workspace = true }
