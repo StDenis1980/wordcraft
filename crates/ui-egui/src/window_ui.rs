@@ -173,6 +173,9 @@ impl WordApp {
             updates_rt: _,
             font_notice_seen: _,
             font_notices: _,
+            #[cfg(not(target_arch = "wasm32"))]
+                font_install: _,
+            font_install_result: _,
             packs_rt: _,
             // The control channel's screenshots and input go to the active window, whichever it is.
             control: _,

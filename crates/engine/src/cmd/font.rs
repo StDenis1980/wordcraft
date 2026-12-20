@@ -57,6 +57,8 @@ fn install(s: &mut Session, v: &Value) -> CmdResult {
         return Err(CmdError::Params("`families` is empty and the document has no missing fonts".into()));
     }
     let installed = crate::font_download::install(&names, false, false).map_err(CmdError::Failed)?;
+    // Text set in a family that was missing until now takes the downloaded font.
+    s.relayout();
     Ok(json!({"installed": installed}))
 }
 

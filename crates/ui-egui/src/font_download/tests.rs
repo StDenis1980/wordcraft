@@ -321,3 +321,39 @@ fn a_long_unbroken_name_stays_inside_its_card() {
     assert!(button.max.x < dialog.max.x, "button reaches the dialog's edge: {button:?} {dialog:?}");
     assert!(name.min.x >= shown.min.x - 1.0 && name.width() > 0.0, "{name:?} {shown:?}");
 }
+
+/// A document in a font Google Fonts has and the publisher list does not.
+fn google_app() -> WordApp {
+    let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    a.session.run("format.font", &json!({"name": "Bebas Neue"})).unwrap();
+    a.session.run("text.insert", &json!({"text": "Lanterns"})).unwrap();
+    a.session.path = Some("poster.docx".into());
+    a.tell_about_font_downloads();
+    a
+}
+
+#[test]
+fn a_missing_google_font_is_offered_with_a_download_that_waits_for_the_click() {
+    if wordcraft_fonts::FontDb::global().families().iter().any(|f| f.eq_ignore_ascii_case("Bebas Neue")) {
+        return;
+    }
+    let h = harness(google_app());
+    assert_eq!(shown(&h).as_deref(), Some("fontDownload"), "the box comes up for a font only Google Fonts has");
+    let google = h.state().dialog_host.get::<FontBox>().map(|b| b.google.clone()).unwrap_or_default();
+    assert!(google.iter().any(|o| o.family == "Bebas Neue"), "{google:?}");
+    assert!(h.state().font_install.is_none(), "nothing is downloaded before the click");
+    h.get_by_label("Download and Install");
+}
+
+#[test]
+fn a_failed_download_is_told_in_the_box_and_the_button_works_again() {
+    if wordcraft_fonts::FontDb::global().families().iter().any(|f| f.eq_ignore_ascii_case("Bebas Neue")) {
+        return;
+    }
+    let mut h = harness(google_app());
+    h.state_mut().font_install_result = Some(Err("no network".into()));
+    h.run_steps(4);
+    let b = h.state().dialog_host.get::<FontBox>().map(|b| (b.busy, b.status.clone()));
+    assert_eq!(b, Some((false, Some(Err("no network".to_string())))));
+    h.get_by_label("Download and Install");
+}
