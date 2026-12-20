@@ -184,6 +184,8 @@ file.share	reads_document
 file.strictReport	reads_document
 file.versions	reads_disk,reads_document,writes_disk
 font.add	reads_disk,reads_document,writes_disk
+font.downloadable	reads_document
+font.install	network,reads_document,writes_disk
 font.list	reads_document
 font.loadSystem	reads_disk,reads_document
 font.missing	reads_document

@@ -26,7 +26,38 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("font.missing", "Missing Fonts", "Status Bar", missing)
             .params(r#"{} → {"missing": [{"font": string, "shownAs": [string] (the families drawn instead), "metricCompatible": bool (its substitute measures like the font), "download"?: {"name": string, "publisher": string, "url": string, "restricted": bool (the publisher limits who may use it: check its licence terms)} (its publisher's download page, when it offers the font at no charge)}]} — the text the current view shows"#)
             .pure(),
+        CommandSpec::new("font.downloadable", "Fonts Available to Download", "Status Bar", downloadable)
+            .params(r#"{"families"?: [string] (else the document's missing fonts)} → {"offers": [{"family", "indexName", "files", "bytes"}], "networkAllowed": bool}: which missing fonts Google Fonts has; nothing is requested"#)
+            .pure(),
+        CommandSpec::new("font.install", "Download Fonts", "Status Bar", install)
+            .params(r#"{"families": [string]} → {"installed": [string]}: downloads fonts from Google Fonts and installs them for every Craft app. Only while the user has allowed font downloads (they turn it on when asked in the app); an agent can't turn it on"#)
+            .pure(),
     ]
+}
+
+/// The families a font command is about: `families`, else the document's missing fonts.
+fn font_names(s: &mut Session, v: &Value) -> Vec<String> {
+    match v.get("families").and_then(Value::as_array) {
+        Some(a) => a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect(),
+        None => {
+            let layout = s.layout();
+            missing_fonts(&s.doc, &layout).into_iter().map(|f| f.font).collect()
+        }
+    }
+}
+
+fn downloadable(s: &mut Session, v: &Value) -> CmdResult {
+    let offers = crate::font_download::offers(&font_names(s, v));
+    Ok(json!({"offers": offers, "networkAllowed": crate::font_download::network_allowed()}))
+}
+
+fn install(s: &mut Session, v: &Value) -> CmdResult {
+    let names = font_names(s, v);
+    if names.is_empty() {
+        return Err(CmdError::Params("`families` is empty and the document has no missing fonts".into()));
+    }
+    let installed = crate::font_download::install(&names, false, false).map_err(CmdError::Failed)?;
+    Ok(json!({"installed": installed}))
 }
 
 fn load_system(s: &mut Session, _v: &Value) -> CmdResult {

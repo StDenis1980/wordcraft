@@ -39,7 +39,7 @@ wordcraft-pdf = { path = "crates/pdf" }
 # store's `language-pack` kind is #486 (CP4.1).
 wordcraft-brand = { path = "crates/brand" }
 wordcraft-proof = { package = "craft-proof", git = "https://github.com/StDenis1980/craft-libs", rev = "1b020549f46001fc43c57db79ce11a6e257b37e5", version = "=0.1.0" }
-craft-font-store = { git = "https://github.com/StDenis1980/craft-libs", rev = "1b020549f46001fc43c57db79ce11a6e257b37e5", version = "=0.1.0" }
+craft-font-store = { git = "https://github.com/StDenis1980/craft-libs", rev = "1b020549f46001fc43c57db79ce11a6e257b37e5", version = "=0.1.0", features = ["bundled-index"] }
 craft-font-catalog = { git = "https://github.com/StDenis1980/craft-libs", rev = "1b020549f46001fc43c57db79ce11a6e257b37e5", version = "=0.1.0" }
 craft-ssip = { git = "https://github.com/StDenis1980/craft-libs", rev = "1b020549f46001fc43c57db79ce11a6e257b37e5", version = "=0.1.0" }
 wordcraft-engine = { path = "crates/engine" }
