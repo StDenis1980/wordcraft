@@ -5,8 +5,10 @@
 //! turns it back on); the status bar's missing-fonts menu opens it by hand.
 //!
 //! The list is `font.missing`'s ([`wordcraft_engine::cmd::font::missing_fonts`]), so agents read
-//! the same fonts and pages without the box. WordCraft only links to the page: it never
-//! downloads or bundles the fonts.
+//! the same fonts and pages without the box. For a publisher's font WordCraft only links to the
+//! page. Fonts that Google Fonts has are also offered with "Download and Install": the click is
+//! the user's consent (it turns the font store's network setting on), the download runs in the
+//! background and the document is laid out again when it ends.
 
 use std::cell::Cell;
 
@@ -24,6 +26,8 @@ use craft::ui::sections::{DialogRole, FooterButton};
 use craft::ui::style::{SurfaceKind, TypeRole};
 use egui::Ui;
 use serde::Serialize;
+
+use wordcraft_engine::font_download::Offer;
 
 use crate::WordApp;
 use crate::dialogs::host::{DialogHooks, Settle, open_with};
@@ -56,6 +60,14 @@ pub struct Row {
     pub restricted: bool,
 }
 
+/// The shown document's missing fonts that Google Fonts has ([`wordcraft_engine::font_download::offers`]).
+pub(crate) fn google_offers(app: &mut WordApp) -> Vec<Offer> {
+    let layout = app.session.layout();
+    let missing = app.cached_missing_fonts(&layout).0;
+    let names: Vec<String> = missing.iter().take(LISTED * 4).map(|f| f.font.clone()).collect();
+    wordcraft_engine::font_download::offers(&names)
+}
+
 /// The shown document's missing fonts that can be downloaded.
 pub(crate) fn rows(app: &mut WordApp) -> Vec<Row> {
     let layout = app.session.layout();
@@ -83,7 +95,8 @@ pub(crate) fn open(app: &mut WordApp, name: &str, _params: &serde_json::Value, p
     if name != KEY {
         return None;
     }
-    let font_box = FontBox::new(rows(app), !app.ui.font_download_notice);
+    let mut font_box = FontBox::new(rows(app), !app.ui.font_download_notice);
+    font_box.google = google_offers(app);
     Some(open_with(app, parent, font_box, DialogHooks { prepare: None, settle }))
 }
 
@@ -115,6 +128,7 @@ impl WordApp {
 /// downloaded and the box hasn't been turned off. Called every frame; it waits for an open
 /// dialog or the File tab to close rather than replace them.
 pub(crate) fn tick(app: &mut WordApp) {
+    poll_install(app);
     let id = app.session.document_id();
     if !app.font_notices || app.font_notice_seen.contains(&id) || !app.dialog_host.is_empty() || app.ui.backstage {
         return;
@@ -124,7 +138,7 @@ pub(crate) fn tick(app: &mut WordApp) {
     if !app.ui.font_download_notice || app.session.path.is_none() {
         return;
     }
-    if !rows(app).is_empty() {
+    if !rows(app).is_empty() || !google_offers(app).is_empty() {
         open(app, KEY, &serde_json::Value::Null, None);
     }
 }
@@ -136,6 +150,54 @@ enum Ask {
     Download(String),
     /// The opt-out was changed to this; kept at once, however the box is closed.
     OptOut(bool),
+    /// Download these Google Fonts families and install them: the click is the user's consent.
+    Install(Vec<String>),
+}
+
+/// How a background download of Google Fonts ended: the families installed, or why none were.
+pub(crate) type InstallResult = Result<Vec<String>, String>;
+
+/// Starts the download on its own thread; the result is read by [`poll_install`].
+#[cfg(not(target_arch = "wasm32"))]
+fn start_install(app: &mut WordApp, families: Vec<String>) {
+    if app.font_install.is_some() {
+        return;
+    }
+    let (tx, rx) = std::sync::mpsc::channel();
+    let ctx = app.ctx.clone();
+    std::thread::spawn(move || {
+        let r = wordcraft_engine::font_download::install(&families, true, true);
+        let _ = tx.send(r);
+        if let Some(ctx) = ctx {
+            ctx.request_repaint();
+        }
+    });
+    app.font_install = Some(rx);
+}
+
+#[cfg(target_arch = "wasm32")]
+fn start_install(app: &mut WordApp, _families: Vec<String>) {
+    app.font_install_result = Some(Err(tl!("Fonts can't be downloaded in the browser.").to_string()));
+}
+
+/// Takes a finished download: the fonts were rescanned by the install, so the document is laid out
+/// again and the result is kept for the box to show.
+#[cfg(target_arch = "wasm32")]
+fn poll_install(_app: &mut WordApp) {}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn poll_install(app: &mut WordApp) {
+    let Some(rx) = &app.font_install else { return };
+    let r = match rx.try_recv() {
+        Ok(r) => r,
+        Err(std::sync::mpsc::TryRecvError::Empty) => return,
+        Err(std::sync::mpsc::TryRecvError::Disconnected) => Err(tl!("The download stopped unexpectedly.").to_string()),
+    };
+    app.font_install = None;
+    if r.is_ok() {
+        app.session.relayout();
+    }
+    app.font_install_result = Some(r);
 }
 
 /// How the box ended.
@@ -156,6 +218,26 @@ fn settle(app: &mut WordApp, _ctx: &egui::Context, id: DialogId) -> Settle {
         match ask {
             Ask::Download(url) => app.canvas.open_url = Some(url),
             Ask::OptOut(dont_show) => app.ui.font_download_notice = !dont_show,
+            Ask::Install(families) => {
+                app.font_install_result = None;
+                start_install(app, families);
+            }
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    let busy = app.font_install.is_some();
+    #[cfg(target_arch = "wasm32")]
+    let busy = false;
+    let result = app.font_install_result.take();
+    let fresh = if result.as_ref().is_some_and(|r| r.is_ok()) { Some((rows(app), google_offers(app))) } else { None };
+    if let Some(b) = app.dialog_host.get_mut_by_id::<FontBox>(id) {
+        b.busy = busy;
+        if let Some(r) = result {
+            b.status = Some(r);
+        }
+        if let Some((fonts, google)) = fresh {
+            b.fonts = fonts;
+            b.google = google;
         }
     }
     if added {
@@ -212,6 +294,46 @@ fn groups(fonts: &[Row]) -> Vec<Group<'_>> {
     out
 }
 
+/// The families of `offers` as one line, and the size of their download.
+fn offers_line(offers: &[Offer]) -> String {
+    let names = offers.iter().map(|o| o.family.as_str()).collect::<Vec<_>>().join(", ");
+    let bytes: u64 = offers.iter().map(|o| o.bytes).sum();
+    crate::i18n::fmt(tl!("{fonts} · {size} MB"), &[("fonts", &names), ("size", &format!("{:.1}", bytes as f64 / 1_048_576.0))])
+}
+
+/// Google Fonts' part of the box: what it has for the document, the button that downloads it (the
+/// click is the consent), and how the last download ended.
+fn google_section(ui: &mut Ui, offers: &[Offer], busy: bool, status: Option<&InstallResult>, asks: &mut Vec<Ask>) {
+    if !offers.is_empty() {
+        Text::new(crate::i18n::tn(offers.len() as u64, "{n} missing font is on Google Fonts", "{n} missing fonts are on Google Fonts")).show(ui);
+        Stack::new().surface(SurfaceKind::Frame).pad(Pad::Regular).fill_width().id_salt("google_group").show(ui, |ui, _| {
+            Line::new().fill_width().align(RowAlign::SpaceBetween).id_salt("google").show(ui, |ui, _| {
+                Stack::new().show(ui, |ui, _| {
+                    Text::new(offers_line(offers)).role(TypeRole::BodyStrong).elide(Elide::End).show(ui);
+                    Text::new(tl!(
+                        "Downloading connects to Google Fonts, once you click. The fonts are free and open source, and stay on this computer."
+                    ))
+                    .shade(Shade::Faint)
+                    .show(ui);
+                });
+                let label = if busy { tl!("Downloading…") } else { tl!("Download and Install") };
+                if clicked(&Button::new(label).variant(Variant::PRIMARY).enabled(!busy).id_salt("google_button").show(ui)) {
+                    asks.push(Ask::Install(offers.iter().map(|o| o.family.clone()).collect()));
+                }
+            });
+        });
+    }
+    match status {
+        Some(Ok(done)) => {
+            Text::new(crate::i18n::fmt(tl!("Installed: {fonts}"), &[("fonts", &done.join(", "))])).shade(Shade::Faint).show(ui);
+        }
+        Some(Err(e)) => {
+            Text::new(crate::i18n::fmt(tl!("The download failed: {error}"), &[("error", e)])).shade(Shade::Faint).show(ui);
+        }
+        None => {}
+    }
+}
+
 /// The "Get the Missing Fonts" box on the dialog host: a headline, a card to each download with its button, the
 /// two steps that add the downloaded font (Add Font… beside the step that uses it), the opt-out in the footer
 /// and Close. The box cannot reach the app, so a click that needs it is recorded in `asks` and [`settle`] applies it
@@ -221,6 +343,12 @@ pub(crate) struct FontBox {
     pub(crate) fonts: Vec<Row>,
     /// "Don't show this again".
     pub(crate) dont_show: bool,
+    /// The missing fonts Google Fonts has.
+    pub(crate) google: Vec<Offer>,
+    /// A download is running.
+    pub(crate) busy: bool,
+    /// How the last download ended.
+    pub(crate) status: Option<InstallResult>,
     /// What the clicks of this pass ask of the app.
     asks: Vec<Ask>,
 }
@@ -228,7 +356,7 @@ pub(crate) struct FontBox {
 impl FontBox {
     /// A box listing `fonts`, with the opt-out as `dont_show`.
     pub(crate) fn new(fonts: Vec<Row>, dont_show: bool) -> Self {
-        FontBox { fonts, dont_show, asks: Vec::new() }
+        FontBox { fonts, dont_show, google: Vec::new(), busy: false, status: None, asks: Vec::new() }
     }
 }
 
@@ -244,7 +372,7 @@ impl StackDialog for FontBox {
     }
 
     fn show(&mut self, ui: &mut Ui, _: &DialogStack) -> Option<DialogResult<FontBoxResult>> {
-        let FontBox { fonts, dont_show, asks } = self;
+        let FontBox { fonts, dont_show, google, busy, status, asks } = self;
         let opted = Cell::new(None::<bool>);
         let add = Cell::new(false);
         let current = *dont_show;
@@ -257,8 +385,12 @@ impl StackDialog for FontBox {
             })
             .buttons([FooterButton::new(tl!("Close"), DialogRole::Cancel)])
             .show(ui, |ui, _| {
-                if fonts.is_empty() {
+                if fonts.is_empty() && google.is_empty() && status.is_none() {
                     Text::new(tl!("None of the fonts this document is missing can be downloaded free of charge from their publisher.")).show(ui);
+                    return;
+                }
+                google_section(ui, google, *busy, status.as_ref(), asks);
+                if fonts.is_empty() {
                     return;
                 }
                 Line::new().show(ui, |ui, _| {

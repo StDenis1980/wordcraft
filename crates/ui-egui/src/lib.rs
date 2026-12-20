@@ -474,6 +474,11 @@ pub struct WordApp {
     pub(crate) font_notice_seen: Vec<u64>,
     /// Whether that box comes up by itself ([`WordApp::tell_about_font_downloads`]).
     pub(crate) font_notices: bool,
+    /// A Google Fonts download running in the background ([`font_download`]).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) font_install: Option<std::sync::mpsc::Receiver<font_download::InstallResult>>,
+    /// How the last download ended, until the box reads it.
+    pub(crate) font_install_result: Option<font_download::InstallResult>,
     /// Language pack installs, the missing-pack bar ([`language_packs`]).
     pub(crate) packs_rt: language_packs::Runtime,
     /// The control channel's requests and replies, once a host started it.

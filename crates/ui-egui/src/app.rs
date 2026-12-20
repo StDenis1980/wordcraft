@@ -124,6 +124,9 @@ impl WordApp {
             updates_rt: updates_ui::Runtime::default(),
             font_notice_seen: Vec::new(),
             font_notices: false,
+            #[cfg(not(target_arch = "wasm32"))]
+            font_install: None,
+            font_install_result: None,
             packs_rt: Default::default(),
             control: None,
             #[cfg(not(target_arch = "wasm32"))]
