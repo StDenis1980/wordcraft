@@ -66,6 +66,10 @@
          LICENSE-APACHE. The finish page offers to launch Tinta Texto (ticked by default) through
          WixShellExec (WixToolset.Util.wixext); silent installs (/qn) never show it. -->
     <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
+    <!-- The licenses are open source (MIT or Apache-2.0) and need no acceptance to install:
+         the page still shows them, but its checkbox starts ticked, as the other Tinta apps'
+         installers (no license page) install without a click. -->
+    <Property Id="LicenseAccepted" Value="1" />
     <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch Tinta Texto" />
     <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
     <Property Id="WixShellExecTarget" Value="[#WordcraftExe]" />
