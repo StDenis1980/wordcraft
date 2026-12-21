@@ -104,7 +104,7 @@ pub fn install(_families: &[String], _user: bool, _consent: bool) -> Result<Vec<
     Err("fonts can't be downloaded in the browser".into())
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
     use super::*;
 

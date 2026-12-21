@@ -28,16 +28,16 @@ fn refused(args: &[&str], needle: &str) {
 
 #[test]
 fn a_flag_without_its_list_never_starts_the_server() {
-    refused(&["mcp", "--allow-commands"], "--allow-commands requires a list");
-    refused(&["mcp", "--author", "Claude", "--allow-commands"], "--allow-commands requires a list");
-    refused(&["mcp", "--allow-commands", "--author", "Claude"], "--allow-commands requires a list");
-    refused(&["mcp", "--allow-commands", "format.*", "--allow-commands", "text.*"], "duplicate --allow-commands");
+    refused(&["mcp", "--allow-commands"], "a value is required for '--allow-commands");
+    refused(&["mcp", "--author", "Claude", "--allow-commands"], "a value is required for '--allow-commands");
+    refused(&["mcp", "--allow-commands", "--author", "Claude"], "a value is required for '--allow-commands");
+    refused(&["mcp", "--allow-commands", "format.*", "--allow-commands", "text.*"], "'--allow-commands <LIST|@FILE>' cannot be used multiple times");
 }
 
 #[test]
 fn connect_is_not_a_way_around_the_check() {
-    refused(&["mcp", "--connect", "127.0.0.1:9", "--allow-commands"], "--allow-commands requires a list");
-    refused(&["mcp", "--allow-commands", "--connect", "127.0.0.1:9"], "--allow-commands requires a list");
+    refused(&["mcp", "--connect", "127.0.0.1:9", "--allow-commands"], "a value is required for '--allow-commands");
+    refused(&["mcp", "--allow-commands", "--connect", "127.0.0.1:9"], "a value is required for '--allow-commands");
     // `--connect` is ignored now (deprecated upstream): with a list but no roots the server still
     // does not start, so `--connect` is no way to an unconfined server either.
     refused(&["mcp", "--connect", "127.0.0.1:9", "--allow-commands", "format.*"], "give both --automation-read-root");
