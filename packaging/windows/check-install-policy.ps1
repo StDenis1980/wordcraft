@@ -50,6 +50,30 @@ try {
   if ('INSTALLFOLDER' -notin $secureProperties) {
     throw 'The selected installation folder must survive elevation (secure INSTALLFOLDER).'
   }
+  if ($policy.mode -eq 'perMachineAndUser') {
+    # Tinta Texto ships two MSIs from wordcraft.wxs: per-machine (ALLUSERS=1, needs administrator
+    # rights) and a dual-purpose package for people without them (ALLUSERS=2 + MSIINSTALLPERUSER=1,
+    # installs for the current user). Both keep the one upgrade code.
+    $scope = $properties['ALLUSERS']
+    $perUserFlag = if ($properties.ContainsKey('MSIINSTALLPERUSER')) { $properties['MSIINSTALLPERUSER'] } else { '' }
+    $machine = $scope -eq '1' -and -not $perUserFlag
+    $user = $scope -eq '2' -and $perUserFlag -eq '1'
+    if (-not ($machine -or $user)) {
+      throw "Policy regression: the package must be per-machine (ALLUSERS=1) or the per-user variant (ALLUSERS=2, MSIINSTALLPERUSER=1); found ALLUSERS='$scope', MSIINSTALLPERUSER='$perUserFlag'."
+    }
+    if ($properties['UpgradeCode'].Trim('{}') -ne $policy.upgradeCode) { throw 'The existing upgrade identity must not change.' }
+    $dirs = @{}
+    foreach ($row in (Read-Rows $database 'SELECT `Directory`, `Directory_Parent`, `DefaultDir` FROM `Directory`' 3)) { $dirs[$row[0]] = @($row[1], $row[2]) }
+    $under = 'INSTALLFOLDER'
+    $programFiles = @('ProgramFilesFolder', 'ProgramFiles64Folder')
+    while ($dirs.ContainsKey($under) -and $under -notin $programFiles -and $dirs[$under][0] -and $dirs[$under][0] -ne 'TARGETDIR') { $under = $dirs[$under][0] }
+    if ($under -eq 'ProgramFiles6432Folder' -and $dirs.ContainsKey($under)) { $under = $dirs[$under][0] }
+    if ($under -notin $programFiles) {
+      throw "The app folder must sit under Program Files through Windows Installer folder redirection (found '$under')."
+    }
+    Write-Output ('PASS {0} scope, secure INSTALLFOLDER, upgrade identity and Program Files location. No installation performed.' -f $(if ($machine) { 'per-machine' } else { 'per-user variant' }))
+    return
+  }
   if ($policy.mode -eq 'perUser') {
     if ($properties.ContainsKey('ALLUSERS')) { throw 'Launcher must remain per-user; machine self-update is not part of this change.' }
     if ($properties['UpgradeCode'].Trim('{}') -ne $policy.upgradeCode) { throw 'Launcher upgrade identity changed.' }

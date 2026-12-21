@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tinta Office Flatpak: the bundle manifest under this build's app id, and the single-file bundle.
 #
-#   packaging/linux/tinta-flatpak.sh generate            write flatpak/<brand id>.bundle.yml and .yml
+#   packaging/linux/tinta-flatpak.sh generate            write flatpak/<brand id>.bundle.yaml and .yaml
 #   packaging/linux/tinta-flatpak.sh check               fail if they are out of date
 #   packaging/linux/tinta-flatpak.sh cargo-sources       write flatpak/cargo-sources.json (vendored crates)
 #   packaging/linux/tinta-flatpak.sh flathub TAG         $DIST/flathub/<brand id>/: the from-source
@@ -61,8 +61,8 @@ UPSTREAM_REPO="storytold/$APP_BIN"
 . "$HERE/tinta-brand.sh"
 
 UPSTREAM_MANIFEST="$HERE/flatpak/$UPSTREAM_ID.bundle.yml"
-MANIFEST="$HERE/flatpak/$BRAND_ID.bundle.yml"
-SOURCE_MANIFEST="$HERE/flatpak/$BRAND_ID.yml"
+MANIFEST="$HERE/flatpak/$BRAND_ID.bundle.yaml"
+SOURCE_MANIFEST="$HERE/flatpak/$BRAND_ID.yaml"
 CARGO_GENERATOR_URL=https://raw.githubusercontent.com/flatpak/flatpak-builder-tools/master/cargo/flatpak-cargo-generator.py
 FLATHUB=https://dl.flathub.org/repo/flathub.flatpakrepo
 ARTCRAFT_GRANT='--filesystem=xdg-data/ArtCraft/versions:ro'
@@ -81,7 +81,7 @@ render() {
     # The from-source manifest beside it is the Tinta one.
     grep -v -F -e "$ARTCRAFT_GRANT" "$UPSTREAM_MANIFEST" |
       sed -e '/(same directory) is the from-source manifest/,/packaging-lint/c\
-# The from-source manifest under the Tinta id (for Flathub) is the .yml beside this file.'
+# The from-source manifest under the Tinta id (for Flathub) is the .yaml beside this file.'
   } >"$tmp"
   brand_rewrite "$tmp"
   if [[ -n "$TINTA_INSTALL" ]]; then

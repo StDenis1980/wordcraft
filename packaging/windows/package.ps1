@@ -159,6 +159,8 @@ foreach ($build in @(@($Msi, 'perMachine'), @($UserMsi, 'perUserOrMachine'))) {
   }
   # wix writes its debug symbols (.wixpdb) next to the MSI; keep them out of the release assets.
   Remove-Item -Force -ErrorAction SilentlyContinue ([IO.Path]::ChangeExtension($out, '.wixpdb'))
+  # Inspect the finished package (read-only Windows Installer session) before it is signed.
+  & (Join-Path $PSScriptRoot 'check-install-policy.ps1') -MsiPath $out
   & (Join-Path $PSScriptRoot 'sign.ps1') $out
 }
 
