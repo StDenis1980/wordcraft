@@ -3,7 +3,8 @@
   "name": "WordCraft",
   "upgradeCode": "BC63A8EA-E37D-49E0-A5DB-01E098F8B423",
   "sources": [
-    "wordcraft.wxs"
+    "wordcraft.wxs",
+    "installer-ui.wxs"
   ],
   "icon": "assets/app-icon/wordcraft.ico",
   "localization": [],
