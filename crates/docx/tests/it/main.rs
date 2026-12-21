@@ -44,6 +44,7 @@ mod strict_drawings;
 mod text_alignment;
 mod text_boxes;
 mod tinta_documents;
+mod tinta_table_markers;
 mod toc_ranges;
 mod twips_wrap;
 mod undefined_style;
