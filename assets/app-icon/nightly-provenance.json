@@ -6,22 +6,22 @@
   "inputs": [
     {
       "path": "assets/app-icon/hicolor/256x256/apps/ai.storyteller.wordcraft.png",
-      "sha256": "7c1791408282d01e8c5d0cb1f4080971eaa412c60518694a1cec1e60b23c7406",
+      "sha256": "2d780c64d58a485c488be71fbeee351c7691926be5a6bb488a21a8e9086fc39d",
       "purpose": "Windows/Linux native256 master"
     },
     {
       "path": "assets/app-icon/wordcraft.ico",
-      "sha256": "53a23dcf66260f44d87d4d143d633395f3e967f391eda47e6e9cc3a52f820225",
+      "sha256": "0cd6cb6ccdb2683cb3802c9150d997beef48eb355f48209a9e45c1108293aab0",
       "purpose": "nine full-bleed frames, 16-256 px"
     },
     {
       "path": "assets/app-icon/wordcraft.icns",
-      "sha256": "02ac9dcb7ee06858416c7ef70ca2b359cad38dbef4a0b526bb1f28953d90170f",
+      "sha256": "44222b3f8d2c92867c63ff861f2e8501c0ec213b681991ce28add7bde5d5edd5",
       "purpose": "padded macOS frames, 32-1024 px"
     },
     {
       "path": "assets/app-icon/wordcraft-macos-512.png",
-      "sha256": "5a8a4476c1fb67123f803a8ab7a7a0dbd9912675ae54d695c17e74454913ceae",
+      "sha256": "22204cbb209ce17350872120b82f0371c1da83a1d23d47eb01d0acd0b1fce2e8",
       "purpose": "padded macOS master (box-filtered down to the 16/32/64 px slots, never upscaled)"
     }
   ],
@@ -39,10 +39,10 @@
     "reproduce": "python3 packaging/nightly-icons.py --check"
   },
   "outputs": {
-    "assets/app-icon/wordcraft-nightly.png": "43a002255f6db703599de99224cd47274905b8742d92f91d0f7c41c8cb5656e2",
-    "assets/app-icon/wordcraft-nightly.ico": "f4bb314bb6c8c131c7250e441407be5e22e645579881f0a80fe7bd963adda54a",
-    "assets/app-icon/wordcraft-nightly-1024.png": "36e21d31b852ac222c787ee27af45667882353eb9b1c3bfb62a9038c17843b25",
-    "assets/app-icon/wordcraft-nightly.icns": "0b359aa7f07fda079298a97215da207486ca092bbe9c6b277a5de3d3fbc4f9ef"
+    "assets/app-icon/wordcraft-nightly.png": "5df208b470e725589f07752fb872898341069f2e68d1ffa0088e988810584432",
+    "assets/app-icon/wordcraft-nightly.ico": "b1ed1a04cd749156bde73b19188357008b18803a66cd86ebb56197134e723556",
+    "assets/app-icon/wordcraft-nightly-1024.png": "4276c36e2793331427670a358ab48217fb27c6c123f2a85de90b8b7fb0826473",
+    "assets/app-icon/wordcraft-nightly.icns": "beebce18ee558c7a7928920140416a618c35342a1f367e50534c00a67e77dbe7"
   },
   "ico_frame_sizes": [
     16,

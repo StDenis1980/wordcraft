@@ -22,7 +22,10 @@ foreach ($arch in $Architectures) {
     [void](New-Item -ItemType Directory -Force -Path ([IO.Path]::GetDirectoryName($destination)))
     Set-Content -LiteralPath $destination -Encoding Ascii -Value 'NON-EXECUTABLE MSI METADATA TEST FIXTURE'
   }
-  foreach ($folder in @('docs','models','notices')) {
+  # The WiX source installs one document icon per type from icons\ (package.ps1 stages them the same way).
+  [void](New-Item -ItemType Directory -Force -Path (Join-Path $stage 'icons'))
+  Copy-Item (Join-Path $root 'assets\file-icons\*.ico') (Join-Path $stage 'icons')
+  foreach ($folder in @('docs','models','notices','dictionaries')) {
     $path = Join-Path $stage $folder
     [void](New-Item -ItemType Directory -Force -Path $path)
     Set-Content -LiteralPath (Join-Path $path "$folder-fixture.txt") -Value 'Metadata test fixture, not a user file or model.'
@@ -37,19 +40,22 @@ foreach ($arch in $Architectures) {
   }
   Set-Content -LiteralPath (Join-Path $stage 'licence.rtf') -Encoding Ascii -Value '{\rtf1 Metadata test fixture.}'
   $sources = @($policy.sources | ForEach-Object { Join-Path $PSScriptRoot $_ })
-  $msi = Join-Path $stage "$($policy.id)-NOT-INSTALLABLE.msi"
-  $extensions = @($policy.extensions | ForEach-Object { '-ext'; "WixToolset.$_.wixext" })
-  & wix build @sources -arch $arch @extensions `
-    -culture en-US -d 'Version=0.0.1' -d 'DisplayVersion=0.0.1-metadata-test' `
-    -d "BinDir=$stage" -d "IconPath=$(Join-Path $root $policy.icon)" `
-    -d "DocsDir=$(Join-Path $stage 'docs')" -d "ModelsDir=$(Join-Path $stage 'models')" `
-    -d "AppNoticesDir=$(Join-Path $stage 'notices')" -d 'HasCraftFontLicences=1' -d 'HasCli=1' `
-    -d "BannerBmp=$(Join-Path $stage 'banner.bmp')" -d "DialogBmp=$(Join-Path $stage 'dialog.bmp')" `
-    -d "UiBannerBmp=$(Join-Path $stage 'banner.bmp')" -d "UiDialogBmp=$(Join-Path $stage 'dialog.bmp')" `
-    -d "LicenseRtf=$(Join-Path $stage 'licence.rtf')" -o $msi @($policy.localization | ForEach-Object { '-loc'; Join-Path $PSScriptRoot $_ })
-  if ($LASTEXITCODE -ne 0) { throw "WiX validation failed for $arch (exit $LASTEXITCODE)." }
-  $shell = (Get-Process -Id $PID).Path
-  & $shell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'check-install-policy.ps1') -MsiPath $msi
-  if ($LASTEXITCODE -ne 0) { throw "Compiled installer policy failed for $arch (exit $LASTEXITCODE)." }
+  # Both packages package.ps1 builds: per-machine, and the dual-purpose one for people without admin rights.
+  foreach ($scope in @('perMachine', 'perUserOrMachine')) {
+    $msi = Join-Path $stage "$($policy.id)-$scope-NOT-INSTALLABLE.msi"
+    $extensions = @($policy.extensions | ForEach-Object { '-ext'; "WixToolset.$_.wixext" })
+    & wix build @sources -arch $arch @extensions `
+      -culture en-US -d "Scope=$scope" -d 'Version=0.0.1' -d 'DisplayVersion=0.0.1-metadata-test' `
+      -d "BinDir=$stage" -d "IconPath=$(Join-Path $root $policy.icon)" `
+      -d "DictionariesDir=$(Join-Path $stage 'dictionaries')" -d "DocsDir=$(Join-Path $stage 'docs')" -d "ModelsDir=$(Join-Path $stage 'models')" `
+      -d "AppNoticesDir=$(Join-Path $stage 'notices')" -d 'HasCraftFontLicences=1' -d 'HasCli=1' `
+      -d "BannerBmp=$(Join-Path $stage 'banner.bmp')" -d "DialogBmp=$(Join-Path $stage 'dialog.bmp')" `
+      -d "UiBannerBmp=$(Join-Path $stage 'banner.bmp')" -d "UiDialogBmp=$(Join-Path $stage 'dialog.bmp')" `
+      -d "LicenseRtf=$(Join-Path $stage 'licence.rtf')" -o $msi @($policy.localization | ForEach-Object { '-loc'; Join-Path $PSScriptRoot $_ })
+    if ($LASTEXITCODE -ne 0) { throw "WiX validation failed for $arch (exit $LASTEXITCODE)." }
+    $shell = (Get-Process -Id $PID).Path
+    & $shell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'check-install-policy.ps1') -MsiPath $msi
+    if ($LASTEXITCODE -ne 0) { throw "Compiled installer policy failed for $arch (exit $LASTEXITCODE)." }
+  }
   Write-Output "PASS $arch metadata-only package. This is not an executable installer."
 }
