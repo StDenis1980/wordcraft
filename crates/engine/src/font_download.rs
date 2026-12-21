@@ -104,10 +104,12 @@ pub fn install(_families: &[String], _user: bool, _consent: bool) -> Result<Vec<
     Err("fonts can't be downloaded in the browser".into())
 }
 
-#[cfg(all(test, not(target_arch = "wasm32")))]
+#[cfg(test)]
 mod tests {
+    #[cfg(not(target_arch = "wasm32"))]
     use super::*;
 
+    #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn google_fonts_families_are_offered_and_unknown_ones_are_not() {
         let missing = vec!["Bebas Neue".to_string(), "Qqq Nonexistent Sans".to_string(), "bebas neue".to_string()];
@@ -117,6 +119,7 @@ mod tests {
         assert!(offers[0].files > 0 && offers[0].bytes > 0);
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn an_agent_cannot_download_while_the_user_has_not_allowed_it() {
         // Point the store at an empty folder so the user's own setting is not read or changed.
