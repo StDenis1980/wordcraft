@@ -36,9 +36,13 @@ chmod 755 "$CARGO_TARGET_DIR/release/examples/man-and-completions"
 # The tar format is first in package.sh's default set; a broken nightly tar aborted every run here.
 (cd "$ROOT" && bash packaging/linux/package.sh --skip-build --formats tar)
 
-base="wordcraft-$WORDCRAFT_VERSION-linux-$(uname -m)"
+# The archive carries the build's brand slug: wordcraft upstream, tinta-texto in Tinta Office builds.
+base=""
+for slug in wordcraft tinta-texto; do
+  [ -f "$DIST/$slug-$WORDCRAFT_VERSION-linux-$(uname -m).tar.gz" ] && base="$slug-$WORDCRAFT_VERSION-linux-$(uname -m)"
+done
 archive="$DIST/$base.tar.gz"
-[ -f "$archive" ] || { echo "error: package.sh wrote no $archive" >&2; exit 1; }
+[ -n "$base" ] && [ -f "$archive" ] || { echo "error: package.sh wrote no wordcraft-* or tinta-texto-* archive in $DIST" >&2; exit 1; }
 tar -xzf "$archive" -C "$work"
 tree="$work/$base"
 
