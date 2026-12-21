@@ -1,6 +1,6 @@
 # Tinta Texto — Tinta Office roadmap
 
-> **Status:** 2026-11-13 · approved by the owner (Denys) · **Revision history:** 2026-10-27 created;
+> **Status:** 2026-12-21 · approved by the owner (Denys) · **Revision history:** 2026-10-27 created;
 > 2026-10-27 dictionary pack and uk/ca/gl/eu spelling (priority 1) done; 2026-10-28 analysis of a
 > shared dictionary built from users' added words (priority 9); 2026-10-28 .docx test set
 > (priority 2) done; 2026-10-28 charts, SmartArt and OLE kept on save confirmed (priority 3); 2026-10-28 priority 9: automatic validation of users' words; owner chose button first, then
@@ -178,3 +178,15 @@ Upstream full parity estimate: 750–1250 h; the beta needs about 150–230 h.
 - **A** (TXT-A1…A7): signed builds; real-file corpus; pagination against Word on the 26-document set; `.docx` content kept on save; pt-PT/pt-BR spelling and hyphenation (dictionary licence check first); crashes.
 - **B** (TXT-B1…B8): charts in documents, comments and tracked changes, tables of contents and fields, accessibility, remaining formats.
 - **C** (TXT-C1…C7): remaining upstream parity (mail merge, macros-free automation, collaboration, advanced layout).
+
+### Status 2026-12-21 (merged 16–21 December, after Preview 5)
+
+Source: merged pull requests. None of this is in a published build yet; the next preview picks it up.
+
+- **TXT-A (docx kept on save):** a header or footer that ends with a table gets a closing paragraph (#96); a list level replaced without `w:start` keeps its first letter, through craft-libs#3 and the pin move to `1b020549` (#99); range markers (bookmarks) between a table's rows or cells are kept, craft-libs#7. Tables in older compatibility modes with only the default table style move out like Word's (#102).
+- **TXT-B6 (measured):** speed and memory on 100–2,520 page synthetic documents in `docs/gaps.md`: layout is linear, about 0.37 MiB a page (#104).
+- **Fonts:** missing fonts can be downloaded from Google Fonts with the user's consent: engine (#108) and the "Get the Missing Fonts" box (#109). Reading fonts embedded in .docx is not done.
+- **Agents:** `edit.replaceParagraphText` replaces one paragraph's text without merging paragraphs; `document.inspect` lists paragraph paths (#103, Vilna OS request tintaoffice-web#67).
+- **Texto MSI** installs without a licence page, like the other apps (#107; the install itself is not verified). **TXT-A7:** first-steps guide in es and uk (#101). View Gridlines is remembered between runs (#100).
+- **Portuguese:** pt-BR spelling, pt-PT editing language, pt-BR store text (#97); AI-made, native review pending.
+- GitHub Actions are enabled again (CI and Packaging lint only). Still open at level A: signed builds, pagination against Word, crashes.
