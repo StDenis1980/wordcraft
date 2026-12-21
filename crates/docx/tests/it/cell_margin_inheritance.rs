@@ -1,7 +1,5 @@
 //! Original partial-cell-margin fixture (ECMA-376 §17.4.69).
 
-use std::io::Write;
-
 fn fixture() -> Vec<u8> {
     let document = r#"<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblPr><w:tblCellMar><w:top w:w="55" w:type="dxa"/><w:left w:w="45" w:type="dxa"/><w:bottom w:w="55" w:type="dxa"/><w:right w:w="55" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="4320"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcMar><w:left w:w="0" w:type="dxa"/></w:tcMar></w:tcPr><w:p><w:r><w:t>Point</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>"#;
     let mut zip = craft_zip::Writer::new();
@@ -34,33 +32,79 @@ fn partial_margin_stays_partial() {
 /// writes it; a file without one gives such a table no margins).
 #[test]
 fn a_left_only_table_margin_keeps_the_other_sides() {
-    let ns = r#"xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main""#;
-    let root = r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>"#;
-    let rels = r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="s1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>"#;
-    let styles = format!(
-        r#"<w:styles {ns}><w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/></w:style><w:style w:type="table" w:styleId="Grid"><w:name w:val="Table Grid"/><w:tblPr><w:tblCellMar><w:top w:w="20" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="160" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style></w:styles>"#
-    );
+    let styles = r#"<w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/></w:style><w:style w:type="table" w:styleId="Grid"><w:name w:val="Table Grid"/><w:tblPr><w:tblCellMar><w:top w:w="20" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="160" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>"#;
     let table = |style: &str| {
         format!(
             r#"<w:tbl><w:tblPr>{style}<w:tblCellMar><w:left w:w="107" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="4320"/></w:tblGrid><w:tr><w:tc><w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>"#
         )
     };
-    let document = format!(r#"<w:document {ns}><w:body>{}{}</w:body></w:document>"#, table(r#"<w:tblStyle w:val="Grid"/>"#), table(""));
-    let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
-    for (name, data) in [
-        ("_rels/.rels", root),
-        ("word/_rels/document.xml.rels", rels),
-        ("word/document.xml", document.as_str()),
-        ("word/styles.xml", styles.as_str()),
-    ] {
-        zip.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
-        zip.write_all(data.as_bytes()).unwrap();
-    }
-    let doc = wordcraft_docx::read(&zip.finish().unwrap().into_inner()).unwrap();
+    let body = format!("{}{}", table(r#"<w:tblStyle w:val="Grid"/>"#), table(""));
+    let doc = wordcraft_docx::read(&package(&body, Some(styles))).unwrap();
     let margins: Vec<_> = doc.body.iter().filter_map(|b| b.as_table()).map(|t| t.props.cell_margins).collect();
     assert_eq!(
         margins,
         vec![Some([1.0, 5.35, 2.0, 8.0]), Some([0.0, 5.35, 0.0, 5.4])],
         "the left side is the table's, the rest the style's or Word's"
     );
+}
+
+/// A package with this body and, if given, this styles part.
+fn package(body: &str, styles: Option<&str>) -> Vec<u8> {
+    const W: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    let mut zip = craft_zip::Writer::new();
+    let mut add = |name: &str, xml: &str| zip.add(name, xml.as_bytes(), craft_zip::Compression::Deflated).unwrap();
+    add("word/document.xml", &format!(r#"<w:document xmlns:w="{W}"><w:body>{body}</w:body></w:document>"#));
+    if let Some(styles) = styles {
+        add("word/styles.xml", &format!(r#"<w:styles xmlns:w="{W}">{styles}</w:styles>"#));
+        add(
+            "word/_rels/document.xml.rels",
+            r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>"#,
+        );
+    }
+    zip.finish().unwrap()
+}
+
+/// Without a default table style (no styles part, or none marked `w:default`) Word gives a table
+/// no cell margins: a cell that sets only its right margin has none on its other sides.
+#[test]
+fn no_default_table_style_means_no_cell_margins() {
+    let body = r#"<w:tbl><w:tblPr><w:tblW w:w="6000" w:type="dxa"/></w:tblPr><w:tblGrid><w:gridCol w:w="3000"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcMar><w:right w:w="108" w:type="dxa"/></w:tcMar></w:tcPr><w:p/></w:tc></w:tr></w:tbl>"#;
+    let normal_table = r#"<w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblCellMar><w:left w:w="108" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>"#;
+    let margins = |styles: Option<&str>| {
+        let doc = wordcraft_docx::read(&package(body, styles)).unwrap();
+        let table = doc.body[0].as_table().unwrap();
+        (table.props.cell_margins, table.rows[0].cells[0].props.resolved_margins(table.props.cell_margins.unwrap_or([0.0, 5.4, 0.0, 5.4])))
+    };
+    assert_eq!(margins(None), (Some([0.0; 4]), [0.0, 0.0, 0.0, 5.4]));
+    assert_eq!(margins(Some(r#"<w:docDefaults/>"#)), (Some([0.0; 4]), [0.0, 0.0, 0.0, 5.4]));
+    // With Word's usual Normal Table the table keeps no margins of its own (the defaults apply).
+    assert_eq!(margins(Some(normal_table)).0, None);
+    // A style defined twice is its last definition: a default one redefined as not default leaves none.
+    let redefined = format!(r#"{normal_table}<w:style w:type="table" w:styleId="TableNormal"><w:name w:val="Normal Table"/></w:style>"#);
+    assert_eq!(margins(Some(&redefined)).0, Some([0.0; 4]));
+    // A table that sets only some sides keeps them; the sides it omits are 0.
+    let partial = body.replace("<w:tblPr>", r#"<w:tblPr><w:tblCellMar><w:left w:w="144" w:type="dxa"/></w:tblCellMar>"#);
+    let doc = wordcraft_docx::read(&package(&partial, None)).unwrap();
+    assert_eq!(doc.body[0].as_table().unwrap().props.cell_margins, Some([0.0, 7.2, 0.0, 0.0]));
+    // Rejecting a tracked change to the table's properties brings back the same zero margins.
+    let tracked = body.replace(
+        "</w:tblPr>",
+        r#"<w:tblPrChange w:id="1" w:author="A" w:date="2026-11-13T00:00:00Z"><w:tblPr><w:tblW w:w="5000" w:type="dxa"/></w:tblPr></w:tblPrChange></w:tblPr>"#,
+    );
+    let doc = wordcraft_docx::read(&package(&tracked, None)).unwrap();
+    let change = doc.body[0].as_table().unwrap().props.fmt_change.as_deref().expect("a tracked table change");
+    assert_eq!(change.old.cell_margins, Some([0.0; 4]));
+    // A table whose own style gives margins keeps them.
+    let styled = body.replace("<w:tblPr>", r#"<w:tblPr><w:tblStyle w:val="Boxed"/>"#);
+    let boxed = r#"<w:style w:type="table" w:styleId="Boxed"><w:name w:val="Boxed"/><w:tblPr><w:tblCellMar><w:left w:w="144" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>"#;
+    let doc = wordcraft_docx::read(&package(&styled, Some(boxed))).unwrap();
+    assert_eq!(doc.body[0].as_table().unwrap().props.cell_margins, None);
+    // The zeros survive saving, which writes a default Normal Table.
+    let doc = wordcraft_docx::read(&package(body, None)).unwrap();
+    let bytes = wordcraft_docx::write(&doc).unwrap();
+    let mut zip = craft_zip::Archive::open(&bytes, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
+    let xml = String::from_utf8(zip.read("word/document.xml", 16 << 20).unwrap().unwrap()).unwrap();
+    assert!(xml.contains("<w:tblCellMar>"), "{xml}");
+    let reopened = wordcraft_docx::read(&bytes).unwrap();
+    assert_eq!(reopened.body[0].as_table().unwrap().props.cell_margins, Some([0.0; 4]));
 }
