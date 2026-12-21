@@ -327,6 +327,7 @@ mailings.rules	changes_document,reads_document
 mailings.sortRecipients	reads_document
 mailings.start	reads_document
 object.altText	changes_document,reads_document
+object.saveEmbedded	reads_document
 outline.close	reads_document
 outline.collapse	reads_document
 outline.demote	changes_document,reads_document
