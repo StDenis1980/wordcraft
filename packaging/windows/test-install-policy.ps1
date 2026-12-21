@@ -25,7 +25,7 @@ foreach ($arch in $Architectures) {
   # The WiX source installs one document icon per type from icons\ (package.ps1 stages them the same way).
   [void](New-Item -ItemType Directory -Force -Path (Join-Path $stage 'icons'))
   Copy-Item (Join-Path $root 'assets\file-icons\*.ico') (Join-Path $stage 'icons')
-  foreach ($folder in @('docs','models','notices')) {
+  foreach ($folder in @('docs','models','notices','dictionaries')) {
     $path = Join-Path $stage $folder
     [void](New-Item -ItemType Directory -Force -Path $path)
     Set-Content -LiteralPath (Join-Path $path "$folder-fixture.txt") -Value 'Metadata test fixture, not a user file or model.'
@@ -47,7 +47,7 @@ foreach ($arch in $Architectures) {
     & wix build @sources -arch $arch @extensions `
       -culture en-US -d "Scope=$scope" -d 'Version=0.0.1' -d 'DisplayVersion=0.0.1-metadata-test' `
       -d "BinDir=$stage" -d "IconPath=$(Join-Path $root $policy.icon)" `
-      -d "DocsDir=$(Join-Path $stage 'docs')" -d "ModelsDir=$(Join-Path $stage 'models')" `
+      -d "DictionariesDir=$(Join-Path $stage 'dictionaries')" -d "DocsDir=$(Join-Path $stage 'docs')" -d "ModelsDir=$(Join-Path $stage 'models')" `
       -d "AppNoticesDir=$(Join-Path $stage 'notices')" -d 'HasCraftFontLicences=1' -d 'HasCli=1' `
       -d "BannerBmp=$(Join-Path $stage 'banner.bmp')" -d "DialogBmp=$(Join-Path $stage 'dialog.bmp')" `
       -d "UiBannerBmp=$(Join-Path $stage 'banner.bmp')" -d "UiDialogBmp=$(Join-Path $stage 'dialog.bmp')" `
