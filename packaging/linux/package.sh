@@ -232,7 +232,7 @@ if has deb || has rpm; then
   tinta_nfpm "$HERE/nfpm.yaml" "$WORK/nfpm.brand.yaml"
   # Tinta Office: the packages also carry the spelling dictionaries (nfpm.yaml names /usr/share
   # files one by one since upstream's openSUSE fix, so add their directory here).
-  sed -i 's|^contents:$|contents:\n  - src: ${STAGE}/usr/share/wordcraft/\n    dst: /usr/share/wordcraft/\n    type: tree|' "$WORK/nfpm.brand.yaml"
+  sed -i "s|^contents:\$|contents:\\n  - src: \${STAGE}/usr/share/wordcraft/\\n    dst: /usr/share/wordcraft/\\n    type: tree|" "$WORK/nfpm.brand.yaml"
   DROP_LIB_TREE=
   # shellcheck disable=SC2016
   [[ -d "$NFPM_STAGE/usr/lib" ]] || DROP_LIB_TREE='\|^  - src: \${STAGE}/usr/lib/|,+2d;'

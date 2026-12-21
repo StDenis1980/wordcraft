@@ -1,6 +1,6 @@
 # Tinta Texto — Tinta Office roadmap
 
-> **Status:** 2026-11-13 · approved by the owner (Denys) · **Revision history:** 2026-10-27 created;
+> **Status:** 2026-12-21 · approved by the owner (Denys) · **Revision history:** 2026-10-27 created;
 > 2026-10-27 dictionary pack and uk/ca/gl/eu spelling (priority 1) done; 2026-10-28 analysis of a
 > shared dictionary built from users' added words (priority 9); 2026-10-28 .docx test set
 > (priority 2) done; 2026-10-28 charts, SmartArt and OLE kept on save confirmed (priority 3); 2026-10-28 priority 9: automatic validation of users' words; owner chose button first, then
@@ -152,7 +152,7 @@ the most ready apps), **3** = 2027 (1.0). Dates are indicative.
 | GitHub Actions | 1 | GitHub disabled Actions in pdfcraft, wordcraft and deckcraft; ask GitHub Support. Until then, run the gates locally. |
 | Releases | 1 | A preview every month for all five apps, release notes in es/uk/en, one build script. |
 | Linux | 1 | AppImage + .deb with Tinta names for all five (built in the cloud); Flatpak in stage 2. |
-| Flatpak | 2 | Bundle manifest under the Tinta id (`packaging/linux/flatpak/io.github.stdenis1980.tintatexto.bundle.yml`, generated from upstream's by `packaging/linux/tinta-flatpak.sh generate`; `tinta-flatpak.sh bundle` turns the Linux tarball into a `.flatpak`). Requested by Vilna OS (tintaoffice-web#14): bundles in releases by April 2027; Flathub only with Denys's approval. |
+| Flatpak | 2 | Bundle manifest under the Tinta id (`packaging/linux/flatpak/io.github.stdenis1980.tintatexto.bundle.yaml`, generated from upstream's by `packaging/linux/tinta-flatpak.sh generate`; `tinta-flatpak.sh bundle` turns the Linux tarball into a `.flatpak`). Requested by Vilna OS (tintaoffice-web#14): bundles in releases by April 2027; Flathub only with Denys's approval. |
 | Windows installers | 1 | Desktop shortcuts for Texto and Calculo; Presenta registered for .pptx. |
 | Code signing | 2 | Windows: Certum Open Source (decided 2026-11-03), registration early January 2027, signed installers before the February public beta; scripts exist. macOS (Apple Developer + notarization) later. |
 | Automated tests | 1–2 | Coverage audit per app; tests for every fork change (brand, languages, installers); a smoke test of each release installer on Windows; investigate the flaky tests upstream. |
@@ -178,3 +178,15 @@ Upstream full parity estimate: 750–1250 h; the beta needs about 150–230 h.
 - **A** (TXT-A1…A7): signed builds; real-file corpus; pagination against Word on the 26-document set; `.docx` content kept on save; pt-PT/pt-BR spelling and hyphenation (dictionary licence check first); crashes.
 - **B** (TXT-B1…B8): charts in documents, comments and tracked changes, tables of contents and fields, accessibility, remaining formats.
 - **C** (TXT-C1…C7): remaining upstream parity (mail merge, macros-free automation, collaboration, advanced layout).
+
+### Status 2026-12-21 (merged 16–21 December, after Preview 5)
+
+Source: merged pull requests. None of this is in a published build yet; the next preview picks it up.
+
+- **TXT-A (docx kept on save):** a header or footer that ends with a table gets a closing paragraph (#96); a list level replaced without `w:start` keeps its first letter, through craft-libs#3 and the pin move to `1b020549` (#99); range markers (bookmarks) between a table's rows or cells are kept, craft-libs#7. Tables in older compatibility modes with only the default table style move out like Word's (#102).
+- **TXT-B6 (measured):** speed and memory on 100–2,520 page synthetic documents in `docs/gaps.md`: layout is linear, about 0.37 MiB a page (#104).
+- **Fonts:** missing fonts can be downloaded from Google Fonts with the user's consent: engine (#108) and the "Get the Missing Fonts" box (#109). Reading fonts embedded in .docx is not done.
+- **Agents:** `edit.replaceParagraphText` replaces one paragraph's text without merging paragraphs; `document.inspect` lists paragraph paths (#103, Vilna OS request tintaoffice-web#67).
+- **Texto MSI** installs without a licence page, like the other apps (#107; the install itself is not verified). **TXT-A7:** first-steps guide in es and uk (#101). View Gridlines is remembered between runs (#100).
+- **Portuguese:** pt-BR spelling, pt-PT editing language, pt-BR store text (#97); AI-made, native review pending.
+- GitHub Actions are enabled again (CI and Packaging lint only). Still open at level A: signed builds, pagination against Word, crashes.

@@ -1,9 +1,10 @@
 {
   "id": "wordcraft",
   "name": "WordCraft",
-  "upgradeCode": "075497F9-E861-45D0-9C7F-A74F8C34E6BA",
+  "upgradeCode": "BC63A8EA-E37D-49E0-A5DB-01E098F8B423",
   "sources": [
-    "wordcraft.wxs"
+    "wordcraft.wxs",
+    "installer-ui.wxs"
   ],
   "icon": "assets/app-icon/wordcraft.ico",
   "localization": [],
@@ -287,5 +288,5 @@
       ""
     ]
   ],
-  "mode": "dualScope"
+  "mode": "perMachineAndUser"
 }
