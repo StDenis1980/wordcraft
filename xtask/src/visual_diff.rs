@@ -2,6 +2,9 @@
 //! comparison of two PDFs of the same document — a reference the user exported themselves (never
 //! committed: files produced by other word processors stay out of the repo) and WordCraft's export.
 //!
+//! Lines are rebuilt from the word boxes and matched by their text without spaces, so the two
+//! producers' text order and symbol-font codes don't count as differences.
+//!
 //! Per page: SSIM of the greyscale raster (8×8 windows), share of pixels differing by more than 64
 //! levels, lines in each, share of the reference's lines found with the same text in WordCraft
 //! (same line break), median |Δy| and max |Δx| of the matched lines, whether the page starts with
@@ -11,6 +14,7 @@
 //!
 //! Needs poppler's `pdftoppm` and `pdftotext` on PATH.
 
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -61,11 +65,7 @@ fn compare(reference: &Path, test: &Path, out: &Path, tmp: &Path, dpi: u32, priv
     let l2 = lines_of(test)?;
     let t1: Vec<String> = l1.iter().map(|l| norm(&l.text)).collect();
     let t2: Vec<String> = l2.iter().map(|l| norm(&l.text)).collect();
-    let pairs = lcs(&t1, &t2);
-    let mut matched = vec![None; l1.len()];
-    for &(a, b) in &pairs {
-        matched[a] = Some(b);
-    }
+    let matched = match_lines(&l1, &l2);
     let label = |t: &str| if private { hash(t) } else { t.chars().take(70).collect() };
     let mut pages = Vec::new();
     let mut dx_diffs = Vec::new();
@@ -103,32 +103,35 @@ fn compare(reference: &Path, test: &Path, out: &Path, tmp: &Path, dpi: u32, priv
         }
         row["dx"] = json!(round(max_dx, 1));
         if let Some(&first) = ref_ix.first() {
-            let starts = matched[first].is_some_and(|j| l2[j].page == p && (j == 0 || l2[j - 1].page != p));
+            // The same line, at the top of the same page.
+            let top = l2.iter().filter(|l| l.page == p).map(|l| l.y).fold(f64::INFINITY, f64::min);
+            let starts = matched[first].is_some_and(|j| l2[j].page == p && l2[j].y <= top + 2.0);
             row["page_start_same"] = json!(starts);
         }
         pages.push(row);
     }
-    // Runs of lines that differ between matched lines: different line breaks (first 40).
+    // The lines of each page that only one side has: different line breaks (first 40 pages).
+    let used: HashSet<usize> = matched.iter().flatten().copied().collect();
     let mut breaks = Vec::new();
-    let (mut i0, mut j0) = (0usize, 0usize);
-    for &(a, b) in pairs.iter().chain(std::iter::once(&(l1.len(), l2.len()))) {
-        if (a > i0 || b > j0) && breaks.len() < 40 {
+    for p in 0..rp.len().max(tp.len()) {
+        let a: Vec<usize> = (0..l1.len()).filter(|&i| l1[i].page == p && matched[i].is_none()).collect();
+        let b: Vec<usize> = (0..l2.len()).filter(|&j| l2[j].page == p && !used.contains(&j)).collect();
+        if (!a.is_empty() || !b.is_empty()) && breaks.len() < 40 {
             breaks.push(json!({
-                "ref_page": l1.get(i0).map(|l| l.page + 1),
-                "ref_lines": a - i0,
-                "test_lines": b - j0,
-                "ref": t1[i0..a].iter().take(3).map(|t| label(t)).collect::<Vec<_>>(),
-                "test": t2[j0..b].iter().take(3).map(|t| label(t)).collect::<Vec<_>>(),
+                "ref_page": p + 1,
+                "ref_lines": a.len(),
+                "test_lines": b.len(),
+                "ref": a.iter().take(3).map(|&i| label(&t1[i])).collect::<Vec<_>>(),
+                "test": b.iter().take(3).map(|&j| label(&t2[j])).collect::<Vec<_>>(),
             }));
         }
-        (i0, j0) = (a + 1, b + 1);
     }
     dx_diffs.sort_by(|a, b| b["value"].as_f64().unwrap_or(0.0).abs().total_cmp(&a["value"].as_f64().unwrap_or(0.0).abs()));
     dx_diffs.truncate(50);
     let summary = json!({
         "pages": [rp.len(), tp.len()],
         "ssim_mean": round(if ssims.is_empty() { 0.0 } else { ssims.iter().sum::<f64>() / ssims.len() as f64 }, 4),
-        "same_break_pct": round(100.0 * pairs.len() as f64 / l1.len().max(1) as f64, 1),
+        "same_break_pct": round(100.0 * used.len() as f64 / l1.len().max(1) as f64, 1),
         "page_starts_same": pages.iter().filter(|r| r["page_start_same"] == true).count(),
         "lines": [l1.len(), l2.len()],
     });
@@ -253,26 +256,61 @@ fn attr(tag: &str, name: &str) -> Option<f64> {
     tag.get(at..)?.split('"').next()?.parse().ok()
 }
 
+/// One word of the text layer with its box.
+struct Word {
+    x0: f64,
+    y0: f64,
+    x1: f64,
+    y1: f64,
+    text: String,
+}
+
 fn parse_bbox(xml: &str) -> Vec<Line> {
     let mut lines = Vec::new();
     for (page, body) in xml.split("<page ").skip(1).enumerate() {
-        for line in body.split("<line").skip(1) {
-            let line = line.split("</line>").next().unwrap_or("");
-            let mut words = Vec::new();
-            let mut first: Option<(f64, f64)> = None;
-            for w in line.split("<word").skip(1) {
-                let Some((tag, rest)) = w.split_once('>') else { continue };
-                let text = rest.split("</word>").next().unwrap_or("");
-                if first.is_none() {
-                    first = attr(tag, "xMin").zip(attr(tag, "yMin"));
-                }
-                words.push(unescape(text));
+        let words = body
+            .split("<word")
+            .skip(1)
+            .filter_map(|w| {
+                let (tag, rest) = w.split_once('>')?;
+                let text = unescape(rest.split("</word>").next().unwrap_or(""));
+                let (x0, y0, x1, y1) = (attr(tag, "xMin")?, attr(tag, "yMin")?, attr(tag, "xMax")?, attr(tag, "yMax")?);
+                Some(Word { x0, y0, x1, y1, text })
+            })
+            .collect();
+        lines.extend(visual_lines(page, words));
+    }
+    lines
+}
+
+/// The page's lines as a reader sees them: words side by side at about the same height, with no
+/// wide gap (another column or cell) between them. `pdftotext`'s own lines depend on the order
+/// and spacing the producer wrote the text in: it splits a raised footnote number or a list
+/// number from its line in one producer's file and not in another's.
+fn visual_lines(page: usize, mut words: Vec<Word>) -> Vec<Line> {
+    words.sort_by(|a, b| a.x0.total_cmp(&b.x0).then(a.y0.total_cmp(&b.y0)));
+    // Each line with the box of its last word.
+    let mut built: Vec<(Line, Word)> = Vec::new();
+    for w in words {
+        let next_to = built
+            .iter_mut()
+            .filter(|(_, last)| {
+                let (h, tall) = ((w.y1 - w.y0).min(last.y1 - last.y0), (w.y1 - w.y0).max(last.y1 - last.y0));
+                let level = ((w.y0 + w.y1) - (last.y0 + last.y1)).abs() / 2.0 <= 0.5 * h;
+                level && (-2.0..=1.2 * tall).contains(&(w.x0 - last.x1))
+            })
+            .min_by(|a, b| (w.x0 - a.1.x1).total_cmp(&(w.x0 - b.1.x1)));
+        match next_to {
+            Some((line, last)) => {
+                line.text.push(' ');
+                line.text.push_str(&w.text);
+                *last = w;
             }
-            if let (Some((x, y)), false) = (first, words.is_empty()) {
-                lines.push(Line { page, y, x, text: words.join(" ") });
-            }
+            None => built.push((Line { page, y: w.y0, x: w.x0, text: w.text.clone() }, w)),
         }
     }
+    let mut lines: Vec<Line> = built.into_iter().map(|(line, _)| line).collect();
+    lines.sort_by(|a, b| a.y.total_cmp(&b.y).then(a.x.total_cmp(&b.x)));
     lines
 }
 
@@ -284,38 +322,40 @@ fn norm(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// Longest common subsequence of two line lists, as matched index pairs in order.
-fn lcs(a: &[String], b: &[String]) -> Vec<(usize, usize)> {
-    // Equal lines at the start and end first: keeps the table small for near-identical documents.
-    let pre = a.iter().zip(b).take_while(|(x, y)| x == y).count();
-    let suf = a[pre..].iter().rev().zip(b[pre..].iter().rev()).take_while(|(x, y)| x == y).count();
-    let (ma, mb) = (&a[pre..a.len() - suf], &b[pre..b.len() - suf]);
-    let (n, m) = (ma.len(), mb.len());
-    let mut out: Vec<(usize, usize)> = (0..pre).map(|i| (i, i)).collect();
-    // The table is (n+1)(m+1) cells: past ~100 M (400 MB) keep only the equal start and end.
-    if (n + 1).saturating_mul(m + 1) > 100_000_000 {
-        out.extend((0..suf).map(|k| (a.len() - suf + k, b.len() - suf + k)));
-        return out;
+/// What two lines are compared by: the text without spaces (a tab leaves none in one producer's
+/// file and one in another's), every symbol-font code and box glyph as one box (Word writes the
+/// symbol font's private code, WordCraft the Unicode equivalent).
+fn key(s: &str) -> String {
+    s.chars()
+        .filter(|c| !c.is_whitespace())
+        .map(|c| match c {
+            '\u{E000}'..='\u{F8FF}' | '\u{25A0}'..='\u{25FF}' | '\u{2610}'..='\u{2612}' | '\u{2B00}'..='\u{2BFF}' | '\u{1F780}'..='\u{1F7FF}' => {
+                '\u{25A1}'
+            }
+            c => c,
+        })
+        .collect()
+}
+
+/// For each reference line, the test line with the same key: one on the nearest page, then at
+/// the nearest height. Each test line is used once.
+fn match_lines(reference: &[Line], test: &[Line]) -> Vec<Option<usize>> {
+    let mut by_key: HashMap<String, Vec<usize>> = HashMap::new();
+    for (j, l) in test.iter().enumerate() {
+        by_key.entry(key(&l.text)).or_default().push(j);
     }
-    let mut t = vec![0u32; (n + 1) * (m + 1)];
-    for i in (0..n).rev() {
-        for j in (0..m).rev() {
-            t[i * (m + 1) + j] = if ma[i] == mb[j] { t[(i + 1) * (m + 1) + j + 1] + 1 } else { t[(i + 1) * (m + 1) + j].max(t[i * (m + 1) + j + 1]) };
-        }
-    }
-    let (mut i, mut j) = (0, 0);
-    while i < n && j < m {
-        if ma[i] == mb[j] {
-            out.push((pre + i, pre + j));
-            (i, j) = (i + 1, j + 1);
-        } else if t[(i + 1) * (m + 1) + j] >= t[i * (m + 1) + j + 1] {
-            i += 1;
-        } else {
-            j += 1;
-        }
-    }
-    out.extend((0..suf).map(|k| (a.len() - suf + k, b.len() - suf + k)));
-    out
+    reference
+        .iter()
+        .map(|r| {
+            let same = by_key.get_mut(&key(&r.text))?;
+            let near = |j: usize| (test[j].page.abs_diff(r.page), (test[j].y - r.y).abs());
+            let at = (0..same.len()).min_by(|&a, &b| {
+                let (a, b) = (near(same[a]), near(same[b]));
+                a.0.cmp(&b.0).then(a.1.total_cmp(&b.1))
+            })?;
+            Some(same.remove(at))
+        })
+        .collect()
 }
 
 /// A short stable hash of a line, for `--private` (FNV-1a, 64 bit).
@@ -347,12 +387,19 @@ mod tests {
     }
 
     #[test]
-    fn lcs_matches_lines_in_order() {
-        let v = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<Vec<_>>();
-        let a = v(&["intro", "one two", "three", "end"]);
-        let b = v(&["intro", "one", "two three", "end"]);
-        assert_eq!(lcs(&a, &b), vec![(0, 0), (3, 3)]);
-        assert_eq!(lcs(&a, &a).len(), 4);
+    fn lines_match_by_text_whatever_their_order_spacing_and_box_glyphs() {
+        let line = |page: usize, y: f64, text: &str| Line { page, y, x: 0.0, text: text.into() };
+        let a = [line(0, 10.0, "ii. Share files"), line(0, 20.0, "\u{F063} Other"), line(0, 30.0, "one two"), line(0, 40.0, "three")];
+        let b = [line(0, 20.0, "\u{2B1C} Other"), line(0, 10.0, "ii.Share files"), line(0, 30.0, "one"), line(0, 40.0, "two three")];
+        assert_eq!(match_lines(&a, &b), vec![Some(1), Some(0), None, None]);
+    }
+
+    #[test]
+    fn a_raised_number_joins_its_line_and_another_cell_does_not() {
+        let word = |x0: f64, y0: f64, x1: f64, text: &str| Word { x0, y0, x1, y1: y0 + 10.0, text: text.into() };
+        let lines = visual_lines(0, vec![word(200.0, 100.0, 230.0, "cell"), word(50.0, 100.0, 90.0, "Code"), word(90.5, 96.0, 94.0, "1")]);
+        let text: Vec<&str> = lines.iter().map(|l| l.text.as_str()).collect();
+        assert_eq!(text, vec!["Code 1", "cell"]);
     }
 
     #[test]
