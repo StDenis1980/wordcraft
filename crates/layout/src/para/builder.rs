@@ -237,6 +237,10 @@ impl<'a> Builder<'a> {
                         _ if !complex && east_asian(c) && primary_ea.is_some_and(|f| f.covers(c)) => primary_ea,
                         _ if !c.is_control() && c != SOFT_HYPHEN && run_face.is_some_and(|f| f.covers(dc)) => run_face,
                         _ if primary.covers(dc) || c.is_whitespace() || c.is_control() || c == SOFT_HYPHEN => None,
+                        // Tinta Office: a private-use code means something different in every font, so
+                        // another face's glyph there is an unrelated icon. The run's font shows it as
+                        // missing, as Word does (doc 21 of the comparison corpus: U+F07F in Bahnschrift).
+                        _ if ('\u{E000}'..='\u{F8FF}').contains(&dc) => primary_ea.filter(|f| f.covers(dc)),
                         Some(SegKey { face: Some(face), .. }) if face.covers(dc) => Some(face),
                         _ if !complex && ea_face.is_some() && crate::kinsoku::is_east_asian(c) => ea_face,
                         _ => self.db.fallback_styled(dc, primary.id(), bold, italic).map(|f| FaceRef::of(&f)),
