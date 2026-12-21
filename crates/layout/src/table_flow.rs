@@ -1163,7 +1163,7 @@ fn below_floats(ctx: &mut Ctx, pb: &mut PageBuilder, x0: f32, x1: f32, reach: f3
 pub(crate) fn below(excl: &[WrapArea], mut y: f32, x0: f32, x1: f32, reach: f32) -> f32 {
     let reach = if reach.is_finite() { reach.clamp(0.01, 100_000.0) } else { 0.01 };
     for _ in 0..64 {
-        let in_the_way = excl.iter().filter(|(r, ..)| r.y <= y + reach && r.bottom() > y && r.x < x1 && r.right() > x0);
+        let in_the_way = excl.iter().filter(|(r, ..)| (r.y <= y + 0.01 || r.y < y + reach - 0.5) && r.bottom() > y && r.x < x1 && r.right() > x0);
         let Some(bottom) = in_the_way.map(|(r, ..)| r.bottom()).reduce(f32::max) else { break };
         y = bottom;
     }
