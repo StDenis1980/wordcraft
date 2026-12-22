@@ -1,4 +1,5 @@
 use super::PartKind;
+use super::cldr_date_names::{CLDR_NAMES, CldrNames};
 use super::header_footer::shown_or_create_hf_part;
 use super::{
     Align, Block, CharProps, CmdError, CmdResult, InlineObject, Paragraph, Rgb, Selection, Session, StoryRef, TabAlign, TabStop, TextColor, Value,
@@ -264,20 +265,81 @@ const GERMAN_AUSTRIA: DateNames = DateNames {
     default_time: "HH:mm",
 };
 
-/// Choose month and weekday names from the language tag: the primary subtag picks the language,
-/// and a region subtag refines it (`de-AT` writes `Jänner`). Tags compare case-insensitively, as
-/// `w:lang` values do.
-fn date_names(lang: Option<&str>) -> &'static DateNames {
-    let mut subtags = lang.unwrap_or("").trim().split(['-', '_']);
-    let primary = subtags.next().unwrap_or("");
-    if primary.eq_ignore_ascii_case("pt") {
-        &PORTUGUESE
-    } else if primary.eq_ignore_ascii_case("de") {
-        // Austria keeps `Jänner` / `Jän`; Germany and Switzerland keep `Januar` / `Jan`.
-        if subtags.any(|region| region.eq_ignore_ascii_case("AT")) { &GERMAN_AUSTRIA } else { &GERMAN }
-    } else {
-        &ENGLISH
+/// The names a field is written with: what [`DateNames`] holds, with the forms of a month that
+/// stands alone (`diciembre de 2026`, Ukrainian `грудень 2026`) beside the forms used with a day
+/// (`22 грудня`). Weekdays start on Thursday (1970-01-01).
+#[derive(Clone, Copy)]
+struct Names {
+    months: [&'static str; 12],
+    months_alone: [&'static str; 12],
+    months_short: [&'static str; 12],
+    months_short_alone: [&'static str; 12],
+    days: [&'static str; 7],
+    days_short: [&'static str; 7],
+    default: &'static str,
+    default_time: &'static str,
+}
+
+impl From<&'static DateNames> for Names {
+    /// The languages measured against Word keep one form of each name.
+    fn from(n: &'static DateNames) -> Names {
+        Names {
+            months: n.months,
+            months_alone: n.months,
+            months_short: n.months_short,
+            months_short_alone: n.months_short,
+            days: n.days,
+            days_short: n.days_short,
+            default: n.default,
+            default_time: n.default_time,
+        }
     }
+}
+
+impl From<&'static CldrNames> for Names {
+    /// Names from Unicode CLDR (see `cldr_date_names.rs`): weekdays there start on Sunday.
+    fn from(n: &'static CldrNames) -> Names {
+        let thursday_first = |days: &[&'static str; 7]| std::array::from_fn(|i| days[(i + 4) % 7]);
+        // A field without a picture: the short numeric date and the 24-hour clock of Spanish,
+        // Catalan and Galician; every other language keeps the English pictures.
+        let (default, default_time) = match n.code {
+            "es" | "ca" | "ca-valencia" | "gl" => ("dd/MM/yyyy", "H:mm"),
+            _ => (ENGLISH.default, ENGLISH.default_time),
+        };
+        Names {
+            months: n.months,
+            months_alone: n.months_alone,
+            months_short: n.months_short,
+            months_short_alone: n.months_short_alone,
+            days: thursday_first(&n.days),
+            days_short: thursday_first(&n.days_short),
+            default,
+            default_time,
+        }
+    }
+}
+
+/// Choose month and weekday names from the language tag: the primary subtag picks the language,
+/// and a region or script subtag refines it (`de-AT` writes `Jänner`, `sr-Latn` Latin letters,
+/// `ca-ES-valencia` Valencian). Tags compare case-insensitively, as `w:lang` values do. German
+/// and Portuguese are the forms Word writes; every other interface language has its names from
+/// Unicode CLDR, and any other tag is English.
+fn date_names(lang: Option<&str>) -> Names {
+    let tag = lang.unwrap_or("").trim().to_ascii_lowercase().replace('_', "-");
+    let mut subtags = tag.split('-');
+    let primary = subtags.next().unwrap_or("");
+    let rest: Vec<&str> = subtags.collect();
+    let code = match primary {
+        "en" => return (&ENGLISH).into(),
+        "pt" => return (&PORTUGUESE).into(),
+        "de" => return if rest.contains(&"at") { (&GERMAN_AUSTRIA).into() } else { (&GERMAN).into() },
+        "zh" if rest.contains(&"hant") || rest.iter().any(|r| matches!(*r, "tw" | "hk" | "mo")) => "zh-hant",
+        "zh" => "zh-hans",
+        "sr" if rest.contains(&"latn") => "sr-latn",
+        "ca" if rest.contains(&"valencia") => "ca-valencia",
+        other => other,
+    };
+    CLDR_NAMES.iter().find(|n| n.code == code).map_or_else(|| (&ENGLISH).into(), Names::from)
 }
 
 /// The picture Word gives a `DATE` field that has no `\@` switch, in the field's language.
@@ -289,6 +351,26 @@ pub fn default_date_picture(lang: Option<&str>) -> &'static str {
 /// shows the 24-hour clock (#8562).
 pub fn default_time_picture(lang: Option<&str>) -> &'static str {
     date_names(lang).default_time
+}
+
+/// Whether a picture writes the day of the month (`d`, `dd`) outside quotes: a month name beside
+/// a day is in the form used with a day (`22 грудня`), alone in the stand-alone form.
+fn picture_has_day_number(fmt: &str) -> bool {
+    let mut quoted = false;
+    let mut run = 0;
+    let mut found = false;
+    for c in fmt.chars().chain(std::iter::once('\0')) {
+        if c == '\'' {
+            quoted = !quoted;
+        }
+        if !quoted && matches!(c, 'd' | 'D') {
+            run += 1;
+        } else {
+            found |= (1..=2).contains(&run);
+            run = 0;
+        }
+    }
+    found
 }
 
 /// Format a date and time with a Word picture; `days_since` (days since 1970-01-01) gives the weekday.
@@ -303,8 +385,10 @@ pub fn format_date_parts_in(fmt: &str, lang: Option<&str>, y: i64, m: usize, d: 
     let names = date_names(lang);
     let mi = m.saturating_sub(1);
     let di = days_since.rem_euclid(7) as usize;
-    let month = names.months.get(mi).copied().unwrap_or(names.months[0]);
-    let month_short = names.months_short.get(mi).copied().unwrap_or(names.months_short[0]);
+    let with_day = picture_has_day_number(fmt);
+    let (months, months_short) = if with_day { (&names.months, &names.months_short) } else { (&names.months_alone, &names.months_short_alone) };
+    let month = months.get(mi).copied().unwrap_or(months[0]);
+    let month_short = months_short.get(mi).copied().unwrap_or(months_short[0]);
     let day = names.days.get(di).copied().unwrap_or(names.days[0]);
     let day_short = names.days_short.get(di).copied().unwrap_or(names.days_short[0]);
     let mut out = String::new();
@@ -652,6 +736,73 @@ mod date_time_locale_tests {
     fn german_date_names_render_for_de() {
         assert_eq!(format_date_parts_in("dddd, d. MMMM yyyy", Some("de-DE"), 2026, 11, 21, (12, 0, 0), 2), "Samstag, 21. November 2026");
         assert_eq!(default_date_picture(Some("de-CH")), "dd.MM.yyyy");
+    }
+
+    /// A Spanish, Catalan or Galician letter dates itself in its own language: Tuesday
+    /// 22 December 2026 (days since 1970-01-01: 20809), `d 'de' MMMM 'de' yyyy`.
+    #[test]
+    fn spanish_catalan_and_galician_date_names_render_for_es_ca_gl() {
+        let long = |lang| format_date_parts_in("dddd, d 'de' MMMM 'de' yyyy", Some(lang), 2026, 12, 22, (9, 5, 0), 20809);
+        assert_eq!(long("es-ES"), "martes, 22 de diciembre de 2026");
+        assert_eq!(long("es-MX"), "martes, 22 de diciembre de 2026", "every region writes the same names");
+        assert_eq!(long("ca-ES"), "dimarts, 22 de desembre de 2026");
+        assert_eq!(long("ca-ES-valencia"), "dimarts, 22 de desembre de 2026");
+        assert_eq!(long("gl-ES"), "martes, 22 de decembro de 2026");
+        assert_eq!(long("en-US"), "Tuesday, 22 de December de 2026", "other languages are unchanged");
+        assert_eq!(format_date_parts_in("MMM ddd", Some("es-ES"), 2026, 3, 4, (0, 0, 0), 20809), "mar mar");
+        assert_eq!(default_date_picture(Some("es-ES")), "dd/MM/yyyy");
+        assert_eq!(default_time_picture(Some("es-ES")), "H:mm");
+        assert_eq!(default_date_picture(Some("en-US")), "M/d/yyyy");
+    }
+
+    /// Unicode CLDR's names, in the form a month takes beside a day: Ukrainian, Polish, Czech and
+    /// Lithuanian write the genitive ("22 грудня"), and a month with no day beside it the
+    /// stand-alone form ("грудень 2026").
+    #[test]
+    fn cldr_names_use_the_genitive_beside_a_day() {
+        let at = |pic, lang| format_date_parts_in(pic, Some(lang), 2026, 12, 22, (9, 5, 0), 20809);
+        assert_eq!(at("d MMMM yyyy", "uk-UA"), "22 грудня 2026");
+        assert_eq!(at("MMMM yyyy", "uk-UA"), "грудень 2026");
+        assert_eq!(at("dddd, d MMMM yyyy", "uk"), "вівторок, 22 грудня 2026");
+        assert_eq!(at("d MMMM yyyy", "pl-PL"), "22 grudnia 2026");
+        assert_eq!(at("MMMM yyyy", "pl-PL"), "grudzień 2026");
+        assert_eq!(at("d MMMM yyyy", "cs-CZ"), "22 prosince 2026");
+        assert_eq!(at("d MMMM yyyy", "lt-LT"), "22 gruodžio 2026");
+        assert_eq!(at("d MMMM yyyy", "ru-RU"), "22 декабря 2026");
+        assert_eq!(at("d MMMM yyyy", "fr-FR"), "22 décembre 2026");
+        assert_eq!(at("d MMMM yyyy", "it-IT"), "22 dicembre 2026");
+        assert_eq!(at("d MMMM yyyy", "ro-RO"), "22 decembrie 2026");
+        assert_eq!(at("d MMMM yyyy", "eu-ES"), "22 abendua 2026");
+        assert_eq!(at("d MMMM yyyy", "sr-Latn-RS"), "22 decembar 2026");
+        assert_eq!(at("d MMMM yyyy", "sr-RS"), "22 децембар 2026");
+        // A quoted "d" is no day number: the month stands alone.
+        assert_eq!(at("'d' MMMM yyyy", "uk"), "d грудень 2026");
+        assert_eq!(at("d MMMM yyyy", "ca-ES-valencia"), "22 desembre 2026");
+        // Chinese by script or region.
+        assert_eq!(at("MMMM", "zh-TW"), "12月");
+        assert_eq!(at("MMMM", "zh-CN"), "十二月");
+    }
+
+    /// Every interface language has twelve months and seven weekdays, in each form, none empty.
+    #[test]
+    fn every_interface_language_has_all_its_date_names() {
+        assert_eq!(CLDR_NAMES.len(), 36, "every interface language");
+        for n in CLDR_NAMES {
+            for (what, names) in [
+                ("months", n.months.as_slice()),
+                ("months_alone", &n.months_alone),
+                ("months_short", &n.months_short),
+                ("months_short_alone", &n.months_short_alone),
+                ("days", &n.days),
+                ("days_short", &n.days_short),
+            ] {
+                assert_eq!(names.len(), if what.starts_with("days") { 7 } else { 12 }, "{} {what}", n.code);
+                assert!(names.iter().all(|x| !x.trim().is_empty()), "{} {what}: {names:?}", n.code);
+            }
+            // The twelve months of a language are twelve different names.
+            let distinct: std::collections::HashSet<_> = n.months_alone.iter().collect();
+            assert_eq!(distinct.len(), 12, "{}", n.code);
+        }
     }
 
     /// A `TIME` field without `\@` shows the 24-hour clock in a German document and the 12-hour
