@@ -380,6 +380,8 @@ impl PreferencesModel for OptionsModel<'_> {
                         RowSpec::new("general.initials", tl!("Initials:"), RowKind::Text(&app.session.initials)).placeholder(&s.initials_hint),
                     ],
                 ),
+                // Tinta Office: export and import of all settings.
+                GroupSpec::new(Some(tl!("Export and import settings")), vec![custom("general.tintaSettings", tl!("Export and import settings"))]),
                 // Tinta Office: error reports, with their consent and notices.
                 GroupSpec::new(
                     Some(tl!(crate::tinta_reports_ui::SECTION)),
@@ -756,6 +758,10 @@ impl PreferencesModel for OptionsModel<'_> {
         match key {
             "general.interfaceSize" => self.interface_size_row(ui),
             "general.defaultApp" => default_app_row(self.app, ui),
+            "general.tintaSettings" => {
+                crate::tinta_settings::pane(self.app, ui);
+                false
+            }
             "general.tintaReports" => {
                 crate::tinta_reports_ui::options(self.app, ui);
                 false

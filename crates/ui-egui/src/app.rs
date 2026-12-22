@@ -122,6 +122,7 @@ impl WordApp {
             pending_print_properties: None,
             print_feedback_seen: None,
             tinta_feedback: Default::default(),
+            tinta_settings: Default::default(),
             print_gen: 0,
             updates_rt: updates_ui::Runtime::default(),
             font_notice_seen: Vec::new(),
@@ -374,6 +375,7 @@ impl WordApp {
             self.ctx = Some(ctx.clone());
         }
         updates_ui::tick(self, ctx);
+        crate::tinta_settings::poll(self);
         crate::language_packs::tick(self);
         // PDFs and prints show a page reference or a REF to a missing bookmark in the
         // interface's language, as Word prints them in its own.
