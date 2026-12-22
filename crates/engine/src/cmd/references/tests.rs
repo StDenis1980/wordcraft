@@ -1737,3 +1737,43 @@ fn a_field_refused_in_a_header_leaves_no_layout_with_it() {
     let page = format!("{:?}", s.layout().pages[0]);
     assert!(page.contains("Head") && !page.contains("Refused"), "{page}");
 }
+
+/// A spelled-out list number (`Primero`) is written in the document's language (here its
+/// `w:docDefaults`) wherever a numbered paragraph's label is shown: cross-reference numbers and
+/// the table of contents, as on the page.
+#[test]
+fn spelled_out_heading_numbers_follow_the_document_language_in_references_and_toc() {
+    use std::sync::Arc;
+    use wordcraft_doc::props::NumRef;
+    use wordcraft_doc::section::NumFormat;
+
+    let build = |lang: Option<&str>| {
+        let mut s = Session::new(wordcraft_doc::Document::from_text("Alfa\nBeta"));
+        Arc::make_mut(&mut s.doc.styles).default_chr.lang = lang.map(str::to_string);
+        for t in ["Alfa", "Beta"] {
+            s.run("select.text", &json!({"text": t})).unwrap();
+            s.run("styles.apply", &json!({"style": "Heading 1"})).unwrap();
+        }
+        let id = Arc::make_mut(&mut s.doc.numbering).add_list(wordcraft_doc::ListKind::Numbered);
+        let level = &mut Arc::make_mut(&mut s.doc.numbering).abstracts[0].levels[0];
+        level.format = NumFormat::OrdinalText;
+        level.text = "%1".into();
+        for i in 0..2 {
+            let p = s.doc.para_mut(StoryRef::Body, &Path::top(i)).unwrap();
+            p.props.numbering = Some(NumRef { num: id, level: 0 });
+            p.touch();
+        }
+        s
+    };
+    let mut s = build(Some("es-ES"));
+    let numbers = super::numbers::para_numbers(&s.doc);
+    let shown = |n: &super::numbers::ParaNumber| format!("{n:?}");
+    assert!(shown(&numbers[&Path::top(0)]).contains("Primero") && shown(&numbers[&Path::top(1)]).contains("Segundo"), "cross-reference numbers");
+    s.run("caret.docStart", &json!({})).unwrap();
+    s.run("references.toc", &json!({"levels": 1, "hyperlinks": false, "rightAlign": false})).unwrap();
+    let toc: String = s.doc.body.iter().filter_map(|b| b.as_para()).map(|p| p.plain_text()).collect::<Vec<_>>().join("\n");
+    assert!(toc.contains("Primero") && toc.contains("Segundo") && !toc.contains("First"), "{toc}");
+
+    let numbers = super::numbers::para_numbers(&build(None).doc);
+    assert!(shown(&numbers[&Path::top(0)]).contains("First"), "no language anywhere: English");
+}

@@ -322,6 +322,8 @@ impl Ctx<'_> {
         {
             log.push(n.num);
         }
+        // A spelled-out number of a level with no language of its own is in the paragraph's.
+        self.counters.note_paragraph(&self.doc.styles, p);
         self.counters.next_label_indexed(&self.numbering, n.num, n.level)
     }
 
