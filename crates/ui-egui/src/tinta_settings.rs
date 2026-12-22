@@ -373,4 +373,14 @@ mod tests {
         assert!(import(&here, r#"{"format":"craft-settings","version":1,"app":"gridcraft","settings":{}}"#).is_err());
         assert!(import(&here, r#"{"format":"craft-settings","version":99,"app":"wordcraft","settings":{}}"#).is_err());
     }
+
+    /// A file written by version 1 of the format keeps loading: this text is frozen. If a change makes it fail, keep reading
+    /// the old shape (or raise the version) instead of editing the text.
+    #[test]
+    fn a_file_written_by_version_one_still_loads() {
+        let frozen = r#"{"format":"craft-settings","version":1,"app":"wordcraft","settings":{"keyboard":{"format.bold":["Mod+Shift+B"]}}}"#;
+        let (got, skipped) = import(&Prefs::default(), frozen).unwrap();
+        assert_eq!(got.keyboard.0.get("format.bold"), Some(&["Mod+Shift+B".to_string()][..]));
+        assert_eq!(skipped, 0);
+    }
 }
