@@ -264,6 +264,39 @@ const GERMAN_AUSTRIA: DateNames = DateNames {
     default_time: "HH:mm",
 };
 
+/// Spanish (Word's Windows NLS forms): lower-case names (`diciembre`, `jueves`), `MMM` = `dic`,
+/// `ddd` = `jue`, and `dd/MM/yyyy` with the 24-hour clock for a field without a picture. Covers
+/// es-ES and the other regions, which write the same names.
+const SPANISH: DateNames = DateNames {
+    months: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
+    months_short: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"],
+    days: ["jueves", "viernes", "sábado", "domingo", "lunes", "martes", "miércoles"],
+    days_short: ["jue", "vie", "sáb", "dom", "lun", "mar", "mié"],
+    default: "dd/MM/yyyy",
+    default_time: "H:mm",
+};
+
+/// Catalan, Valencian included (Windows NLS `ca-ES`): lower-case names, abbreviations with their
+/// full stops (`gen.`, `dj.`), and `dd/MM/yyyy` with the 24-hour clock for a field without a picture.
+const CATALAN: DateNames = DateNames {
+    months: ["gener", "febrer", "març", "abril", "maig", "juny", "juliol", "agost", "setembre", "octubre", "novembre", "desembre"],
+    months_short: ["gen.", "febr.", "març", "abr.", "maig", "juny", "jul.", "ag.", "set.", "oct.", "nov.", "des."],
+    days: ["dijous", "divendres", "dissabte", "diumenge", "dilluns", "dimarts", "dimecres"],
+    days_short: ["dj.", "dv.", "ds.", "dg.", "dl.", "dt.", "dc."],
+    default: "dd/MM/yyyy",
+    default_time: "H:mm",
+};
+
+/// Galician (Windows NLS `gl-ES`): lower-case names, abbreviations with their full stops.
+const GALICIAN: DateNames = DateNames {
+    months: ["xaneiro", "febreiro", "marzo", "abril", "maio", "xuño", "xullo", "agosto", "setembro", "outubro", "novembro", "decembro"],
+    months_short: ["xan.", "feb.", "mar.", "abr.", "maio", "xuño", "xul.", "ago.", "set.", "out.", "nov.", "dec."],
+    days: ["xoves", "venres", "sábado", "domingo", "luns", "martes", "mércores"],
+    days_short: ["xov.", "ven.", "sáb.", "dom.", "lun.", "mar.", "mér."],
+    default: "dd/MM/yyyy",
+    default_time: "H:mm",
+};
+
 /// Choose month and weekday names from the language tag: the primary subtag picks the language,
 /// and a region subtag refines it (`de-AT` writes `Jänner`). Tags compare case-insensitively, as
 /// `w:lang` values do.
@@ -272,6 +305,12 @@ fn date_names(lang: Option<&str>) -> &'static DateNames {
     let primary = subtags.next().unwrap_or("");
     if primary.eq_ignore_ascii_case("pt") {
         &PORTUGUESE
+    } else if primary.eq_ignore_ascii_case("es") {
+        &SPANISH
+    } else if primary.eq_ignore_ascii_case("ca") {
+        &CATALAN
+    } else if primary.eq_ignore_ascii_case("gl") {
+        &GALICIAN
     } else if primary.eq_ignore_ascii_case("de") {
         // Austria keeps `Jänner` / `Jän`; Germany and Switzerland keep `Januar` / `Jan`.
         if subtags.any(|region| region.eq_ignore_ascii_case("AT")) { &GERMAN_AUSTRIA } else { &GERMAN }
@@ -652,6 +691,23 @@ mod date_time_locale_tests {
     fn german_date_names_render_for_de() {
         assert_eq!(format_date_parts_in("dddd, d. MMMM yyyy", Some("de-DE"), 2026, 11, 21, (12, 0, 0), 2), "Samstag, 21. November 2026");
         assert_eq!(default_date_picture(Some("de-CH")), "dd.MM.yyyy");
+    }
+
+    /// A Spanish, Catalan or Galician letter dates itself in its own language: Tuesday
+    /// 22 December 2026 (days since 1970-01-01: 20809), `d 'de' MMMM 'de' yyyy`.
+    #[test]
+    fn spanish_catalan_and_galician_date_names_render_for_es_ca_gl() {
+        let long = |lang| format_date_parts_in("dddd, d 'de' MMMM 'de' yyyy", Some(lang), 2026, 12, 22, (9, 5, 0), 20809);
+        assert_eq!(long("es-ES"), "martes, 22 de diciembre de 2026");
+        assert_eq!(long("es-MX"), "martes, 22 de diciembre de 2026", "every region writes the same names");
+        assert_eq!(long("ca-ES"), "dimarts, 22 de desembre de 2026");
+        assert_eq!(long("ca-ES-valencia"), "dimarts, 22 de desembre de 2026");
+        assert_eq!(long("gl-ES"), "martes, 22 de decembro de 2026");
+        assert_eq!(long("en-US"), "Tuesday, 22 de December de 2026", "other languages are unchanged");
+        assert_eq!(format_date_parts_in("MMM ddd", Some("es-ES"), 2026, 3, 4, (0, 0, 0), 20809), "mar mar");
+        assert_eq!(default_date_picture(Some("es-ES")), "dd/MM/yyyy");
+        assert_eq!(default_time_picture(Some("es-ES")), "H:mm");
+        assert_eq!(default_date_picture(Some("en-US")), "M/d/yyyy");
     }
 
     /// A `TIME` field without `\@` shows the 24-hour clock in a German document and the 12-hour

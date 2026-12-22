@@ -284,3 +284,34 @@ fn a_word_time_field_inherits_pt_br_from_document_defaults() {
     let reopened = wordcraft_engine::io::open_bytes("reopened.docx", &written).unwrap();
     assert_correct(&reopened);
 }
+
+/// A Spanish letter's `DATE` field, with es-ES only in docDefaults, shows today in Spanish
+/// ("22 de diciembre de 2026"), not "22 de December de 2026"; a Catalan one in Catalan.
+#[test]
+fn a_word_date_field_in_a_spanish_or_catalan_document_is_written_in_its_language() {
+    const PICTURE: &str = "d' de 'MMMM' de 'yyyy";
+    const CODE: &str = r#"DATE \@ "d' de 'MMMM' de 'yyyy""#;
+    let rels = r#"<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>"#;
+    let doc_rels = r#"<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>"#;
+    for (lang, months) in [
+        ("es-ES", ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]),
+        ("ca-ES", ["gener", "febrer", "març", "abril", "maig", "juny", "juliol", "agost", "setembre", "octubre", "novembre", "desembre"]),
+    ] {
+        let styles = format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:lang w:val="{lang}"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>"#
+        );
+        let doc = format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Palma, </w:t></w:r>{}</w:p></w:body></w:document>"#,
+            field(CODE, "1 de enero de 2020", false)
+        );
+        let source =
+            zip(&[("_rels/.rels", rels), ("word/document.xml", &doc), ("word/_rels/document.xml.rels", doc_rels), ("word/styles.xml", &styles)]);
+        let opened = wordcraft_engine::io::open_bytes("letter.docx", &source).unwrap();
+        let got = fields(&opened);
+        assert_eq!(got.len(), 1);
+        let expected = wordcraft_engine::cmd::insert::format_date_in(PICTURE, Some(lang));
+        assert_eq!(got[0].1, expected, "{lang}");
+        assert!(months.iter().any(|m| got[0].1.contains(&format!("de {m} de"))), "{lang}: {}", got[0].1);
+        assert!(!got[0].1.contains("December") && !got[0].1.contains('\''), "{lang}: {}", got[0].1);
+    }
+}
