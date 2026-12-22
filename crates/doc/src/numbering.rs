@@ -352,6 +352,9 @@ pub struct Counters {
     flags: HashMap<u32, [LevelFlags; 9]>,
     /// The last explicitly rendered label and template at each abstract-list level.
     labels: HashMap<(u32, u8), CountedLabel>,
+    /// The language of the paragraph being counted (its run, style or the document's default),
+    /// for spelled-out numbers of a level with no language of its own. See [`Self::set_lang_hint`].
+    lang_hint: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -372,6 +375,16 @@ impl Counters {
     pub fn values(&self, numbering: &Numbering, num: u32) -> Option<[u32; 9]> {
         let abs = numbering.abstract_of(num)?;
         Some(self.state.get(&abs.id).copied().unwrap_or([0; 9]))
+    }
+
+    /// The language of the paragraph the next labels are for: spelled-out numbers (`Primero`)
+    /// of a level that sets no language of its own are written in it. Callers set it before
+    /// each [`Self::next_label`] from the paragraph's language, its style chain and the
+    /// document default; `None` leaves English.
+    pub fn set_lang_hint(&mut self, lang: Option<&str>) {
+        if self.lang_hint.as_deref() != lang {
+            self.lang_hint = lang.map(str::to_string);
+        }
     }
 
     /// Advance the counter for `num`/`level` and return the label (`"1."`, `"a)"`, `"•"`).
@@ -480,7 +493,7 @@ impl Counters {
         let vals = *st;
         let started = *fl;
         let numeric = def.format != NumFormat::Bullet;
-        let label = if numeric { render_label(level_def, &def, &vals, &started) } else { def.text.clone() };
+        let label = if numeric { render_label(level_def, &def, &vals, &started, self.lang_hint.as_deref()) } else { def.text.clone() };
         // A "none" level shows its literal text, but has no number of its own for a reference to
         // show (#4985): it is kept as one that shows none.
         let counted = if def.format == NumFormat::None {
@@ -514,7 +527,7 @@ impl Counters {
         }
         let vals = self.state.get(&abs.id).copied().unwrap_or([0; 9]);
         let started = self.flags.get(&abs.id).copied().unwrap_or_default();
-        Some(render_label(|k| n.level(Some(abs), k as u8), def, &vals, &started))
+        Some(render_label(|k| n.level(Some(abs), k as u8), def, &vals, &started, self.lang_hint.as_deref()))
     }
 
     /// Levels shown by the last rendered label, or the current definition for an implicit level.
@@ -581,7 +594,13 @@ pub fn template_levels(text: &str) -> Vec<usize> {
 }
 
 /// Render a list label without advancing counters, retaining the existing hostile-input caps.
-fn render_label<'a>(level_def: impl Fn(usize) -> Option<&'a Level>, def: &Level, vals: &[u32; 9], started: &[LevelFlags; 9]) -> String {
+fn render_label<'a>(
+    level_def: impl Fn(usize) -> Option<&'a Level>,
+    def: &Level,
+    vals: &[u32; 9],
+    started: &[LevelFlags; 9],
+    lang_hint: Option<&str>,
+) -> String {
     let mut label = String::new();
     // Word's level text is short; .docx and the lists command already cap it at 64.
     let mut chars = def.text.chars().take(MAX_LEVEL_TEXT).peekable();
@@ -605,7 +624,7 @@ fn render_label<'a>(level_def: impl Fn(usize) -> Option<&'a Level>, def: &Level,
             // (MS-OI29500 §2.1.548(j)). Keep the counter and the rest of the label template.
             if val <= 999_999 || !matches!(fmt, NumFormat::CardinalText | NumFormat::OrdinalText) {
                 // Spelled-out numbers follow the language of the level's label.
-                let lang = level.and_then(|l| l.chr.lang.as_deref()).or(def.chr.lang.as_deref());
+                let lang = level.and_then(|l| l.chr.lang.as_deref()).or(def.chr.lang.as_deref()).or(lang_hint);
                 label.push_str(&fmt.format_in(val, lang));
             }
             if label.len() > MAX_LABEL_BYTES {
