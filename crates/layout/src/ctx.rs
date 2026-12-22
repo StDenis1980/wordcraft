@@ -322,11 +322,8 @@ impl Ctx<'_> {
         {
             log.push(n.num);
         }
-        // A spelled-out number of a level with no language of its own is in the paragraph's:
-        // its first run's (the run, then its styles and the document's default).
-        let run = p.runs.first().map(|r| r.props.clone()).unwrap_or_default();
-        let lang = self.doc.styles.resolve_char(p.props.style.as_deref(), &run).lang;
-        self.counters.set_lang_hint(lang.as_deref());
+        // A spelled-out number of a level with no language of its own is in the paragraph's.
+        self.counters.note_paragraph(&self.doc.styles, p);
         self.counters.next_label_indexed(&self.numbering, n.num, n.level)
     }
 

@@ -127,6 +127,7 @@ fn toc_entries(s: &Session, f: &FieldCode) -> Vec<TocEntry> {
         }
         let Some(p) = s.doc.para(StoryRef::Body, &path) else { continue };
         section_ended = p.section.is_some();
+        counters.note_paragraph(&s.doc.styles, p);
         let number = p
             .props
             .numbering

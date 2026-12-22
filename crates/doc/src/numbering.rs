@@ -387,6 +387,15 @@ impl Counters {
         }
     }
 
+    /// [`Self::set_lang_hint`] for paragraph `p`: its first run's language (the run, then its
+    /// styles and the document default). Every walk that numbers paragraphs (the page, the
+    /// table of contents, the navigation pane, cross-reference numbers) calls it before
+    /// [`Self::next_label`], so they all spell a label the same way.
+    pub fn note_paragraph(&mut self, styles: &crate::styles::StyleSheet, p: &crate::Paragraph) {
+        let run = p.runs.first().map(|r| r.props.clone()).unwrap_or_default();
+        self.set_lang_hint(styles.resolve_char(p.props.style.as_deref(), &run).lang.as_deref());
+    }
+
     /// Advance the counter for `num`/`level` and return the label (`"1."`, `"a)"`, `"•"`).
     pub fn next_label(&mut self, numbering: &Numbering, num: u32, level: u8) -> Option<(String, Level)> {
         let n = numbering.num(num)?;
