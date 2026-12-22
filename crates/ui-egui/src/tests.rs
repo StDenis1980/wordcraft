@@ -4001,8 +4001,10 @@ fn navigation_pane_visibility_survives_restart() {
 /// keep it on, as in Word.
 #[test]
 fn table_gridlines_choice_survives_restart() {
+    // Upstream now starts with them hidden (#7990); this test is about the saved choice, so it
+    // starts from "on" explicitly instead of relying on that default.
     let mut first = app();
-    assert!(first.session.view.table_gridlines);
+    first.session.view.table_gridlines = true;
     first.session.view.table_gridlines = false;
     let saved = serde_json::to_vec(&first.prefs()).unwrap();
     let mut second = app();

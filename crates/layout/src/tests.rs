@@ -24728,6 +24728,47 @@ fn a_fallback_symbol_keeps_the_runs_line_height() {
     assert!((plain - with_symbol).abs() < 0.01, "{sym:?}: the line keeps the run's height: {plain} vs {with_symbol}");
 }
 
+/// Tinta Office: a private-use character the run's font lacks stays in that font (shown as
+/// missing, as in Word) even when another face has some glyph at the code.
+#[test]
+fn a_private_use_character_is_not_borrowed_from_another_face() {
+    crate::test_fonts();
+    let db = wordcraft_fonts::FontDb::test_fonts();
+    let primary = wordcraft_fonts::word::resolve_in(&db, "Source Serif 4", false, false).face;
+    let code = ('\u{E000}'..='\u{F8FF}')
+        .find(|&c| !primary.covers(c) && db.fallback_styled(c, primary.id(), false, false).is_some())
+        .expect("a bundled face with a private-use glyph the text font lacks");
+    let chr = wordcraft_doc::CharProps { font: Some("Source Serif 4".into()), size: Some(11.0), ..Default::default() };
+    let p = wordcraft_doc::Paragraph::with_text(&format!("a{code}"), chr);
+    let mut doc = Document::new();
+    doc.body = vec![wordcraft_doc::para_block(p.clone())];
+    let fields = crate::fields::FieldCtx::default();
+    let env = crate::para::ParaEnv {
+        doc: &doc,
+        width: 468.0,
+        label: None,
+        fields: &fields,
+        show_hidden: false,
+        field_codes: false,
+        hide_deleted: Default::default(),
+        table: None,
+        proofing: None,
+        typing_word: None,
+        numeral: NumeralMode::default(),
+        exclusions: &[],
+        space_before: 0.0,
+        eq_number: 0,
+        read_line_spacing: None,
+        grid: crate::para::Grid::default(),
+        fit_objects: false,
+        fitted: &[],
+        joined: false,
+    };
+    let l = crate::para::layout_para_in(&p, &env, &db);
+    let faces: Vec<u32> = l.clusters.iter().filter(|c| c.end > c.start).map(|c| l.styles[c.style as usize].face.id()).collect();
+    assert!(faces.len() >= 2 && faces.iter().all(|f| *f == primary.id()), "{faces:?} vs {}", primary.id());
+}
+
 /// Tinta Office: text after a floating table whose last row has an exact height starts below the
 /// whole bottom border, as in Word (docs 16 and 17 of the comparison corpus: 2.25 pt).
 #[test]
