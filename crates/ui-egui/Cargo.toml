@@ -22,7 +22,7 @@ craft-html = { workspace = true }
 # Open With… checks that an embedded Office file is the kind its name says (`open_with.rs`).
 craft-xml = { workspace = true }
 craft-zip = { workspace = true }
-craft-fonts-build = { git = "https://github.com/StDenis1980/craft-libs", rev = "5f5a14709a1f9f0c6cd01de70aa65875443bf5cb" }
+craft-fonts-build = { git = "https://github.com/StDenis1980/craft-libs", rev = "9273f3e7a6bac68b054798b09dd5764a7afd4f47" }
 wordcraft-geom = { workspace = true, features = ["image"] }
 wordcraft-doc = { workspace = true }
 wordcraft-fonts = { workspace = true }
@@ -84,7 +84,7 @@ craft-testkit = { workspace = true }
 craft = { workspace = true, features = ["ui-testing"] }
 
 [build-dependencies]
-craft-fonts-build = { git = "https://github.com/StDenis1980/craft-libs", rev = "5f5a14709a1f9f0c6cd01de70aa65875443bf5cb", features = ["subset"] }
+craft-fonts-build = { git = "https://github.com/StDenis1980/craft-libs", rev = "9273f3e7a6bac68b054798b09dd5764a7afd4f47", features = ["subset"] }
 serde_json = { workspace = true }
 toml = "1"
 
