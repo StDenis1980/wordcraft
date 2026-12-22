@@ -810,3 +810,40 @@ fn shared_base64_preserves_command_payload_bytes() {
     assert_eq!(super::objects::base64_decode("Z g\n"), Some(b"f".to_vec()));
     assert_eq!(super::objects::base64_decode("!!!!"), None);
 }
+
+/// A 60 × 40 JPEG with an EXIF orientation of 6 (turn 90° clockwise to view), as a phone writes it.
+fn tagged_photo() -> Vec<u8> {
+    let rgb: Vec<u8> = (0..40).flat_map(|_| (0..60).flat_map(|x| if x < 30 { [255, 0, 0] } else { [0, 0, 255] })).collect();
+    let jpeg = wordcraft_geom::picture::encode_jpeg(&rgb, 60, 40, 90).unwrap();
+    let mut app1 = b"Exif\0\0II*\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0\x06\0\0\0\0\0\0\0".to_vec();
+    let mut out = jpeg[..2].to_vec();
+    out.extend_from_slice(&[0xFF, 0xE1]);
+    out.extend_from_slice(&((app1.len() + 2) as u16).to_be_bytes());
+    out.append(&mut app1);
+    out.extend_from_slice(&jpeg[2..]);
+    out
+}
+
+/// A phone photo (EXIF orientation 6) inserted from a file, the clipboard or a drop is stored
+/// upright and without its EXIF, so the page shows it portrait; before, it stood on its side
+/// because the pixels were drawn as stored. Changing a picture to such a photo does the same.
+#[test]
+fn a_photo_with_an_exif_orientation_is_inserted_upright() {
+    let photo = tagged_photo();
+    assert_eq!(wordcraft_geom::picture::dimensions(&photo), Some((60, 40)), "as stored: landscape");
+    let mut s = Session::new(wordcraft_doc::Document::new());
+    let r = s.run("insert.picture", &json!({"data": base64_encode(&photo), "width": 120.0})).unwrap();
+    let (w, h) = (r["width"].as_f64().unwrap(), r["height"].as_f64().unwrap());
+    assert!((h / w - 1.5).abs() < 0.01, "portrait: {w} x {h}");
+    let stored = s.doc.media.values().next().unwrap().clone();
+    assert_eq!(wordcraft_geom::picture::dimensions(&stored), Some((40, 60)));
+    assert!(!stored.windows(4).any(|w| w == b"Exif"), "no EXIF (no location) is kept");
+
+    // Picture › Change Picture takes the new shape too.
+    let mut s = Session::new(wordcraft_doc::Document::new());
+    let png = wordcraft_geom::picture::encode_png(&image::DynamicImage::from(image::RgbImage::new(10, 10))).unwrap();
+    s.run("insert.picture", &json!({"data": base64_encode(&png), "width": 100.0})).unwrap();
+    s.run("picture.change", &json!({"data": base64_encode(&photo)})).unwrap();
+    let sizes: Vec<_> = s.doc.media.values().filter_map(|m| wordcraft_geom::picture::dimensions(m)).collect();
+    assert!(sizes.contains(&(40, 60)), "{sizes:?}");
+}

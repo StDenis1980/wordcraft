@@ -194,6 +194,32 @@ pub fn encode_jpeg(rgb: &[u8], width: u32, height: u32, quality: u8) -> Result<V
     codec_encode(&codec_img, CodecFormat::Jpeg, &opts).map_err(|e| e.to_string())
 }
 
+/// A JPEG photo turned upright, for a picture the user inserts. Phone and camera photos store
+/// their pixels as the sensor saw them and an EXIF orientation (6 = turn 90° clockwise to
+/// view); drawing and export here read the pixels as stored, so such a photo would stand on its
+/// side. A JPEG whose orientation is not 1 is decoded, turned, and written again at quality 92
+/// with no EXIF (that also drops the GPS position and the camera's details). Every other byte
+/// string (an upright JPEG, another format, a JPEG that can't be read or written again) comes
+/// back unchanged, and a second call on the result changes nothing.
+pub fn upright_jpeg(bytes: Vec<u8>) -> Vec<u8> {
+    if !bytes.starts_with(&[0xFF, 0xD8]) {
+        return bytes;
+    }
+    let turned = (|| {
+        let opts = DecodeOptions { limits: CodecLimits::default(), keep_orientation: true };
+        let img = decode_as_with(CodecFormat::Jpeg, &bytes, &opts).ok()?;
+        let orientation = img.meta.exif.as_deref().map_or(1, craft_image_codecs::exif_orientation);
+        if !(2..=8).contains(&orientation) {
+            return None;
+        }
+        let mut upright = img.oriented(orientation).ok()?;
+        upright.meta = craft_image_codecs::Metadata::default();
+        let out = EncodeOptions { jpeg_quality: 92, ..EncodeOptions::default() };
+        codec_encode(&upright, CodecFormat::Jpeg, &out).ok()
+    })();
+    turned.unwrap_or(bytes)
+}
+
 /// Read `(width, height)` from a raster image header without decoding pixels.
 pub fn dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
     let format = detect(bytes)?;
@@ -494,6 +520,63 @@ fn tiff_compression(bytes: &[u8]) -> Option<u16> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A 60 × 40 JPEG whose EXIF says `orientation` (None: no EXIF at all), left half red.
+    fn photo(orientation: Option<u16>) -> Vec<u8> {
+        let rgb: Vec<u8> = (0..40).flat_map(|_| (0..60).flat_map(|x| if x < 30 { [255, 0, 0] } else { [0, 0, 255] })).collect();
+        let jpeg = encode_jpeg(&rgb, 60, 40, 90).unwrap();
+        let Some(o) = orientation else { return jpeg };
+        let mut tiff = b"II*\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0".to_vec();
+        tiff.extend_from_slice(&[o as u8, 0, 0, 0, 0, 0, 0, 0]);
+        let mut app1 = b"Exif\0\0".to_vec();
+        app1.extend_from_slice(&tiff);
+        let mut out = jpeg[..2].to_vec();
+        out.extend_from_slice(&[0xFF, 0xE1]);
+        out.extend_from_slice(&((app1.len() + 2) as u16).to_be_bytes());
+        out.extend_from_slice(&app1);
+        out.extend_from_slice(&jpeg[2..]);
+        out
+    }
+
+    fn size_of(bytes: &[u8]) -> (u32, u32) {
+        let img = decode_memory(bytes).unwrap();
+        (img.width(), img.height())
+    }
+
+    fn contains(bytes: &[u8], needle: &[u8]) -> bool {
+        bytes.windows(needle.len()).any(|w| w == needle)
+    }
+
+    #[test]
+    fn a_photo_with_an_exif_orientation_is_stored_upright_without_exif() {
+        let tagged = photo(Some(6));
+        assert!(contains(&tagged, b"Exif"));
+        // The picture reads as stored: on its side.
+        assert_eq!(size_of(&tagged), (60, 40));
+        let up = upright_jpeg(tagged);
+        assert_eq!(size_of(&up), (40, 60), "portrait now");
+        assert!(!contains(&up, b"Exif"), "no EXIF (and no GPS) is left");
+        // Orientation 6 turns the picture clockwise: the left (red) half ends up on top.
+        let img = decode_memory(&up).unwrap().to_rgb8();
+        let (top, bottom) = (img.get_pixel(20, 10).0, img.get_pixel(20, 50).0);
+        assert!(top[0] > 200 && top[2] < 60, "top {top:?}");
+        assert!(bottom[2] > 200 && bottom[0] < 60, "bottom {bottom:?}");
+        assert_eq!(upright_jpeg(up.clone()), up, "a second call changes nothing");
+    }
+
+    #[test]
+    fn every_orientation_but_one_turns_the_photo() {
+        for (o, size) in [(2, (60, 40)), (3, (60, 40)), (4, (60, 40)), (5, (40, 60)), (6, (40, 60)), (7, (40, 60)), (8, (40, 60))] {
+            assert_eq!(size_of(&upright_jpeg(photo(Some(o)))), size, "orientation {o}");
+        }
+    }
+
+    #[test]
+    fn upright_untagged_and_other_bytes_are_left_alone() {
+        for bytes in [photo(None), photo(Some(1)), b"\x89PNG\r\n\x1a\nnot really".to_vec(), b"\xFF\xD8 broken".to_vec(), Vec::new()] {
+            assert_eq!(upright_jpeg(bytes.clone()), bytes);
+        }
+    }
 
     #[test]
     fn cmyk_jpeg_decode_charges_conversion_scratch() {
