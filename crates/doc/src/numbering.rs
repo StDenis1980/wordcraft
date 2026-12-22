@@ -604,7 +604,9 @@ fn render_label<'a>(level_def: impl Fn(usize) -> Option<&'a Level>, def: &Level,
             // Word's list formats omit the number above 999,999 for these two formats
             // (MS-OI29500 §2.1.548(j)). Keep the counter and the rest of the label template.
             if val <= 999_999 || !matches!(fmt, NumFormat::CardinalText | NumFormat::OrdinalText) {
-                label.push_str(&fmt.format(val));
+                // Spelled-out numbers follow the language of the level's label.
+                let lang = level.and_then(|l| l.chr.lang.as_deref()).or(def.chr.lang.as_deref());
+                label.push_str(&fmt.format_in(val, lang));
             }
             if label.len() > MAX_LABEL_BYTES {
                 break;
@@ -645,6 +647,27 @@ mod tests {
             assert_eq!(counters.current_label(&numbering, list, 0).as_deref(), Some(above));
             assert_eq!(counters.values(&numbering, list).unwrap()[0], 1_000_000);
         }
+    }
+
+    /// The words of a spelled-out list label follow the language of its level (Spanish
+    /// contracts number clauses "Primero", "Segundo"); other languages keep the English words.
+    #[test]
+    fn spelled_out_list_labels_follow_the_level_language() {
+        let labels = |format: NumFormat, lang: Option<&str>| {
+            let mut numbering = Numbering::default();
+            let list = numbering.add_list(ListKind::Numbered);
+            let chr = CharProps { lang: lang.map(str::to_string), ..CharProps::default() };
+            numbering.abstracts[0].levels[0] = Level { format, text: "%1".into(), chr, ..Level::default() };
+            let mut counters = Counters::default();
+            (0..3).map(|_| counters.next_label(&numbering, list, 0).unwrap().0).collect::<Vec<_>>()
+        };
+        assert_eq!(labels(NumFormat::OrdinalText, Some("es-ES")), ["Primero", "Segundo", "Tercero"]);
+        assert_eq!(labels(NumFormat::CardinalText, Some("es-ES")), ["Uno", "Dos", "Tres"]);
+        assert_eq!(labels(NumFormat::OrdinalText, Some("ca-ES")), ["Primer", "Segon", "Tercer"]);
+        assert_eq!(labels(NumFormat::OrdinalText, Some("en-GB")), ["First", "Second", "Third"]);
+        assert_eq!(labels(NumFormat::OrdinalText, None), ["First", "Second", "Third"]);
+        // Digits do not change with the language.
+        assert_eq!(labels(NumFormat::Decimal, Some("es-ES")), ["1", "2", "3"]);
     }
 
     /// Read-only counter APIs retain the renderer's bounds and never advance a list.
