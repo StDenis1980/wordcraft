@@ -8,6 +8,7 @@ use wordcraft_doc::{Block, Paragraph, PartKind, Path, Pos, StoryRef, Table, para
 use super::{canvas::check_member_replacement, delete_selection, sel_result, text::page_break, type_text, type_text_with_lang};
 use crate::{CmdError, CmdResult, CommandSpec, Selection, Session, p};
 
+mod cldr_date_names;
 mod header_footer;
 mod items;
 mod links;
