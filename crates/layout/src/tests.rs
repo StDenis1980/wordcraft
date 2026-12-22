@@ -3319,6 +3319,37 @@ fn lists_get_labels_and_indent() {
     assert!((x - 108.0).abs() < 0.5, "{x}");
 }
 
+/// Spelled-out list numbers are in the language of the level's label, else of its paragraph
+/// (run, styles, the document's default): a Spanish document counts "Primero", "Segundo".
+#[test]
+fn spelled_out_list_labels_take_the_paragraph_language_when_the_level_has_none() {
+    crate::test_fonts();
+    let labels = |default_lang: Option<&str>, run_lang: Option<&str>, level_lang: Option<&str>| {
+        let mut d = Document::from_text("one\ntwo");
+        Arc::make_mut(&mut d.styles).default_chr.lang = default_lang.map(str::to_string);
+        let id = Arc::make_mut(&mut d.numbering).add_list(wordcraft_doc::ListKind::Numbered);
+        let level = &mut Arc::make_mut(&mut d.numbering).abstracts[0].levels[0];
+        level.format = wordcraft_doc::section::NumFormat::OrdinalText;
+        level.text = "%1".into();
+        level.chr.lang = level_lang.map(str::to_string);
+        d.format_paragraphs(&Pos::body(0, 0), &Pos::body(1, 3), &|p| p.numbering = Some(wordcraft_doc::props::NumRef { num: id, level: 0 })).unwrap();
+        if let Some(lang) = run_lang {
+            d.format_range(&Pos::body(0, 0), &Pos::body(1, 3), &|c| c.lang = Some(lang.to_string())).unwrap();
+        }
+        let l = lay(&d);
+        l.pages[0]
+            .items
+            .iter()
+            .filter_map(|it| if let Placed::Lines { para, .. } = it { para.label.as_ref().map(|x| x.text.clone()) } else { None })
+            .collect::<Vec<String>>()
+    };
+    assert_eq!(labels(Some("es-ES"), None, None), ["Primero", "Segundo"], "document default");
+    assert_eq!(labels(None, Some("ca-ES"), None), ["Primer", "Segon"], "the paragraph's text");
+    assert_eq!(labels(Some("en-US"), None, None), ["First", "Second"], "English document");
+    assert_eq!(labels(None, None, None), ["First", "Second"], "no language anywhere");
+    assert_eq!(labels(Some("es-ES"), None, Some("en-GB")), ["First", "Second"], "the level's own language comes first");
+}
+
 #[test]
 fn a_none_format_label_shows_its_text_and_tabs_to_the_indent() {
     crate::test_fonts();

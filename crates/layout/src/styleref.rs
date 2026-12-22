@@ -184,6 +184,7 @@ impl StyleIndex {
             let ordinal = *ord;
             let num = p.props.numbering.or_else(|| doc.styles.resolve_para(&p.props).numbering).filter(|n| n.num != 0);
             let (mut label, mut levels, mut level) = (None, Vec::new(), 0u8);
+            counters.note_paragraph(&doc.styles, p);
             if let Some(n) = num
                 && let Some((l, def)) = counters.next_label_indexed(&numbering, n.num, n.level)
                 && def.format != NumFormat::Bullet

@@ -56,6 +56,7 @@ pub(super) fn para_numbers(doc: &wordcraft_doc::Document) -> std::collections::H
             continue;
         }
         let Some(n) = p.props.numbering.or_else(|| doc.styles.resolve_para(&p.props).numbering).filter(|n| n.num != 0) else { continue };
+        counters.note_paragraph(&doc.styles, p);
         let Some((_, def)) = counters.next_label(&doc.numbering, n.num, n.level) else { continue };
         if def.format == NumFormat::Bullet {
             continue;

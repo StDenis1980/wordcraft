@@ -39,6 +39,8 @@ pub mod math_latex;
 pub mod math_linear;
 pub mod math_symbols;
 pub mod numbering;
+mod spelled_numbers;
+pub use spelled_numbers::Spelled;
 pub mod para;
 pub mod picfx;
 pub mod props;

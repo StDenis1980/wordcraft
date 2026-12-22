@@ -295,6 +295,20 @@ impl NumFormat {
     /// as field results do; list labels apply their own omission rule. Thai numbers are the
     /// decimal number in Thai digits (๑, ๒ … ๑๐).
     pub fn format(self, n: u32) -> String {
+        self.format_in(n, None)
+    }
+
+    /// [`NumFormat::format`] for a label in the language `lang` (a BCP 47 tag): cardinal and
+    /// ordinal text of a Spanish or Catalan label is spelled in that language (`Veintiuno`,
+    /// `Segundo`); every other language keeps the English words.
+    pub fn format_in(self, n: u32, lang: Option<&str>) -> String {
+        if let Some(spelled) = lang.and_then(crate::Spelled::of) {
+            match self {
+                NumFormat::CardinalText => return spelled.cardinal(n),
+                NumFormat::OrdinalText => return spelled.ordinal(n),
+                _ => {}
+            }
+        }
         use crate::cjk_numbers as cjk;
         match self {
             NumFormat::DecimalZero => format!("{n:02}"),

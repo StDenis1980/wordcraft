@@ -191,7 +191,10 @@ pub(crate) fn story_word_count_of(
             Block::Para(p) => {
                 let n = p.props.numbering.or_else(|| styles.resolve_para(&p.props).numbering).filter(|n| n.num != 0);
                 if let Some(n) = n
-                    && let Some((label, def)) = counters.next_label(numbering, n.num, n.level)
+                    && let Some((label, def)) = {
+                        counters.note_paragraph(styles, p);
+                        counters.next_label(numbering, n.num, n.level)
+                    }
                     && !matches!(def.format, section::NumFormat::Bullet | section::NumFormat::None)
                 {
                     total = total.saturating_add(count_label_words(&label));

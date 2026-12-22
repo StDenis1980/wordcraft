@@ -352,6 +352,9 @@ pub struct Counters {
     flags: HashMap<u32, [LevelFlags; 9]>,
     /// The last explicitly rendered label and template at each abstract-list level.
     labels: HashMap<(u32, u8), CountedLabel>,
+    /// The language of the paragraph being counted (its run, style or the document's default),
+    /// for spelled-out numbers of a level with no language of its own. See [`Self::set_lang_hint`].
+    lang_hint: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -372,6 +375,25 @@ impl Counters {
     pub fn values(&self, numbering: &Numbering, num: u32) -> Option<[u32; 9]> {
         let abs = numbering.abstract_of(num)?;
         Some(self.state.get(&abs.id).copied().unwrap_or([0; 9]))
+    }
+
+    /// The language of the paragraph the next labels are for: spelled-out numbers (`Primero`)
+    /// of a level that sets no language of its own are written in it. Callers set it before
+    /// each [`Self::next_label`] from the paragraph's language, its style chain and the
+    /// document default; `None` leaves English.
+    pub fn set_lang_hint(&mut self, lang: Option<&str>) {
+        if self.lang_hint.as_deref() != lang {
+            self.lang_hint = lang.map(str::to_string);
+        }
+    }
+
+    /// [`Self::set_lang_hint`] for paragraph `p`: its first run's language (the run, then its
+    /// styles and the document default). Every walk that numbers paragraphs (the page, the
+    /// table of contents, the navigation pane, cross-reference numbers) calls it before
+    /// [`Self::next_label`], so they all spell a label the same way.
+    pub fn note_paragraph(&mut self, styles: &crate::styles::StyleSheet, p: &crate::Paragraph) {
+        let run = p.runs.first().map(|r| r.props.clone()).unwrap_or_default();
+        self.set_lang_hint(styles.resolve_char(p.props.style.as_deref(), &run).lang.as_deref());
     }
 
     /// Advance the counter for `num`/`level` and return the label (`"1."`, `"a)"`, `"•"`).
@@ -480,7 +502,7 @@ impl Counters {
         let vals = *st;
         let started = *fl;
         let numeric = def.format != NumFormat::Bullet;
-        let label = if numeric { render_label(level_def, &def, &vals, &started) } else { def.text.clone() };
+        let label = if numeric { render_label(level_def, &def, &vals, &started, self.lang_hint.as_deref()) } else { def.text.clone() };
         // A "none" level shows its literal text, but has no number of its own for a reference to
         // show (#4985): it is kept as one that shows none.
         let counted = if def.format == NumFormat::None {
@@ -514,7 +536,7 @@ impl Counters {
         }
         let vals = self.state.get(&abs.id).copied().unwrap_or([0; 9]);
         let started = self.flags.get(&abs.id).copied().unwrap_or_default();
-        Some(render_label(|k| n.level(Some(abs), k as u8), def, &vals, &started))
+        Some(render_label(|k| n.level(Some(abs), k as u8), def, &vals, &started, self.lang_hint.as_deref()))
     }
 
     /// Levels shown by the last rendered label, or the current definition for an implicit level.
@@ -581,7 +603,13 @@ pub fn template_levels(text: &str) -> Vec<usize> {
 }
 
 /// Render a list label without advancing counters, retaining the existing hostile-input caps.
-fn render_label<'a>(level_def: impl Fn(usize) -> Option<&'a Level>, def: &Level, vals: &[u32; 9], started: &[LevelFlags; 9]) -> String {
+fn render_label<'a>(
+    level_def: impl Fn(usize) -> Option<&'a Level>,
+    def: &Level,
+    vals: &[u32; 9],
+    started: &[LevelFlags; 9],
+    lang_hint: Option<&str>,
+) -> String {
     let mut label = String::new();
     // Word's level text is short; .docx and the lists command already cap it at 64.
     let mut chars = def.text.chars().take(MAX_LEVEL_TEXT).peekable();
@@ -604,7 +632,9 @@ fn render_label<'a>(level_def: impl Fn(usize) -> Option<&'a Level>, def: &Level,
             // Word's list formats omit the number above 999,999 for these two formats
             // (MS-OI29500 §2.1.548(j)). Keep the counter and the rest of the label template.
             if val <= 999_999 || !matches!(fmt, NumFormat::CardinalText | NumFormat::OrdinalText) {
-                label.push_str(&fmt.format(val));
+                // Spelled-out numbers follow the language of the level's label.
+                let lang = level.and_then(|l| l.chr.lang.as_deref()).or(def.chr.lang.as_deref()).or(lang_hint);
+                label.push_str(&fmt.format_in(val, lang));
             }
             if label.len() > MAX_LABEL_BYTES {
                 break;
@@ -645,6 +675,27 @@ mod tests {
             assert_eq!(counters.current_label(&numbering, list, 0).as_deref(), Some(above));
             assert_eq!(counters.values(&numbering, list).unwrap()[0], 1_000_000);
         }
+    }
+
+    /// The words of a spelled-out list label follow the language of its level (Spanish
+    /// contracts number clauses "Primero", "Segundo"); other languages keep the English words.
+    #[test]
+    fn spelled_out_list_labels_follow_the_level_language() {
+        let labels = |format: NumFormat, lang: Option<&str>| {
+            let mut numbering = Numbering::default();
+            let list = numbering.add_list(ListKind::Numbered);
+            let chr = CharProps { lang: lang.map(str::to_string), ..CharProps::default() };
+            numbering.abstracts[0].levels[0] = Level { format, text: "%1".into(), chr, ..Level::default() };
+            let mut counters = Counters::default();
+            (0..3).map(|_| counters.next_label(&numbering, list, 0).unwrap().0).collect::<Vec<_>>()
+        };
+        assert_eq!(labels(NumFormat::OrdinalText, Some("es-ES")), ["Primero", "Segundo", "Tercero"]);
+        assert_eq!(labels(NumFormat::CardinalText, Some("es-ES")), ["Uno", "Dos", "Tres"]);
+        assert_eq!(labels(NumFormat::OrdinalText, Some("ca-ES")), ["Primer", "Segon", "Tercer"]);
+        assert_eq!(labels(NumFormat::OrdinalText, Some("en-GB")), ["First", "Second", "Third"]);
+        assert_eq!(labels(NumFormat::OrdinalText, None), ["First", "Second", "Third"]);
+        // Digits do not change with the language.
+        assert_eq!(labels(NumFormat::Decimal, Some("es-ES")), ["1", "2", "3"]);
     }
 
     /// Read-only counter APIs retain the renderer's bounds and never advance a list.

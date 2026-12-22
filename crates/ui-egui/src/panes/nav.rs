@@ -289,6 +289,7 @@ pub(super) fn nav_headings(doc: &Document) -> Vec<(Path, u8, String)> {
         let Some(p) = doc.para(StoryRef::Body, &path) else { continue };
         section_ended = p.section.is_some();
         let rp = doc.styles.resolve_para(&p.props);
+        counters.note_paragraph(&doc.styles, p);
         let number = p
             .props
             .numbering
