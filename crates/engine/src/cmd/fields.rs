@@ -285,6 +285,32 @@ mod tests {
         s
     }
 
+    /// A formula field outside a table is worked out too (ECMA-376 §17.16.5.21), with its `\#`
+    /// picture; it used to keep its stored result ("x" for a field a script inserted). A cell
+    /// reference there has no table to read.
+    #[test]
+    fn update_fields_evaluates_a_formula_outside_a_table() {
+        let results = |lang: Option<&str>| {
+            let mut s = Session::new(wordcraft_doc::Document::new());
+            std::sync::Arc::make_mut(&mut s.doc.styles).default_chr.lang = lang.map(str::to_string);
+            for instr in ["= 1234.5 \\# \"#,##0.00\"", "= 2*(3+4)"] {
+                s.run("insert.field", &json!({"instr": instr, "result": "x"})).unwrap();
+                s.run("text.insert", &json!({"text": " "})).unwrap();
+            }
+            s.run("references.updateFields", &json!({})).unwrap();
+            s.doc.body.first().and_then(|b| b.as_para()).map_or_else(Vec::new, |p| {
+                p.objects
+                    .iter()
+                    .filter_map(|o| if let InlineObject::Field { result, .. } = o { Some(result.clone()) } else { None })
+                    .collect::<Vec<_>>()
+            })
+        };
+        // The picture is written out as it is, in any language, as in a table cell.
+        for lang in [Some("en-US"), Some("es-ES"), None] {
+            assert_eq!(results(lang), ["1,234.50", "14"], "{lang:?}");
+        }
+    }
+
     /// #1798: Update Field evaluates `DOCPROPERTY` against custom and built-in document
     /// properties (with a `\* MERGEFORMAT` switch), instead of leaving the cached result.
     #[test]
