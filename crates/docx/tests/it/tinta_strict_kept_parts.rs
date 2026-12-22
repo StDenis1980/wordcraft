@@ -11,7 +11,8 @@ const R_STRICT: &str = "http://purl.oclc.org/ooxml/officeDocument/relationships"
 fn package() -> Vec<u8> {
     let ns = format!(r#"xmlns:w="{W_STRICT}" xmlns:r="{R_STRICT}""#);
     let rel = |id: &str, kind: &str, target: &str| format!(r#"<Relationship Id="{id}" Type="{R_STRICT}/{kind}" Target="{target}"/>"#);
-    let rels = |items: String| format!(r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">{items}</Relationships>"#);
+    let rels =
+        |items: String| format!(r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">{items}</Relationships>"#);
     let parts = [
         ("_rels/.rels", rels(rel("a", "officeDocument", "word/document.xml") + &rel("b", "customProperties", "docProps/custom.xml"))),
         ("word/_rels/document.xml.rels", rels(rel("a", "settings", "settings.xml"))),
