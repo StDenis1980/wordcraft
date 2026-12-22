@@ -169,6 +169,7 @@ impl WordApp {
             pending_print_properties: _,
             print_feedback_seen: _,
             tinta_feedback: _,
+            tinta_settings: _,
             print_gen: _,
             font_generation: _,
             #[cfg(test)]

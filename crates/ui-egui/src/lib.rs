@@ -82,6 +82,7 @@ pub mod theme;
 pub mod tinta_feedback;
 mod tinta_fonts_ui;
 mod tinta_reports_ui;
+pub mod tinta_settings;
 pub mod tinta_share;
 pub mod tinta_theme;
 pub mod tinta_whats_new;
@@ -467,6 +468,8 @@ pub struct WordApp {
     print_feedback_seen: Option<printing::Feedback>,
     /// Tinta Office: the Send feedback dialog ([`tinta_feedback`]); the desktop app sends.
     pub tinta_feedback: tinta_feedback::Feedback,
+    /// Tinta Office: settings files waiting for their picker ([`tinta_settings`]).
+    pub tinta_settings: tinta_settings::State,
     /// Which job message is current: bumped when a job starts and whenever the message changes,
     /// so a window can tell a new result from one it already said even when the text is the same.
     print_gen: u64,
