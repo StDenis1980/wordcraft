@@ -892,6 +892,20 @@ fn main() -> eframe::Result {
     };
     #[cfg(not(all(unix, not(target_os = "macos"))))]
     let x11 = false;
+    // Linux and BSD: who draws the window frame is decided like in Tinta PDF (the craft window policy picks the
+    // desktop's caption style: Adwaita, Breeze or generic; a tiling window manager keeps the system frame).
+    // `WORDCRAFT_TITLEBAR=system` still asks for the system frame. macOS keeps its inset title bar and Windows the
+    // system frame (the borderless guard PdfCraft has is not ported).
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let frame = {
+        use craft::window::policy::{TitleBarPref, apply, decide_for};
+        let backend = if x11 { Backend::X11 } else { Backend::from_env() };
+        let decision = decide_for(craft::window::Prefix::new("WORDCRAFT"), backend, TitleBarPref::Integrated);
+        options.viewport = apply(std::mem::take(&mut options.viewport), &decision.frame);
+        Some(decision)
+    };
+    #[cfg(not(all(unix, not(target_os = "macos"))))]
+    let frame: Option<craft::window::policy::Decision> = None;
     // What the OS asks of a running app arrives here; its wake repaints once the window exists.
     let repaint: Arc<OnceLock<egui::Context>> = Arc::new(OnceLock::new());
     let (intake, sender) = FileIntake::new(Wake::new({
@@ -970,6 +984,9 @@ fn main() -> eframe::Result {
             .system(SystemReader::start(wake))
             .clipboard(Clipboard::new(SystemClipboard::new().decoder(decode_png)))
             .placement(placement);
+        if let Some(decision) = frame.clone() {
+            spec = spec.frame(decision);
+        }
         // The runtime and eframe must agree on the root.
         if windowless_in_app.load(std::sync::atomic::Ordering::Relaxed) {
             spec = spec.windowless_root();
