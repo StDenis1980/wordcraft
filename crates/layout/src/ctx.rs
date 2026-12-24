@@ -27,6 +27,8 @@ pub(crate) struct Ctx<'a> {
     pub(crate) cache: &'a mut LayoutCache,
     pub(crate) opts: &'a LayoutOptions,
     pub(crate) counters: Counters,
+    /// Paragraph style chains resolved so far in this pass, where the style sheet doesn't change.
+    pub(crate) para_memo: wordcraft_doc::resolve::ParaStyleMemo,
     /// List `num` ids touched while laying out a turned cell, to keep only their counter state.
     pub(crate) num_log: Option<Vec<u32>>,
     pub(crate) fields: FieldCtx,
@@ -223,10 +225,15 @@ pub(crate) fn picture_outline(
 }
 
 impl Ctx<'_> {
+    /// [`StyleSheet::resolve_para`](wordcraft_doc::styles::StyleSheet::resolve_para) through this pass's style memo.
+    pub(crate) fn resolve_para(&self, props: &wordcraft_doc::props::ParaProps) -> wordcraft_doc::resolve::ResolvedPara {
+        self.doc.styles.resolve_para_memo(props, &self.para_memo)
+    }
+
     /// A paragraph's resolved properties with its spacing in lines turned into points as layout
     /// places it: a line is the section's line pitch when it has a line grid, else 12 pt.
     pub(crate) fn resolve_spaced(&self, props: &wordcraft_doc::props::ParaProps) -> wordcraft_doc::resolve::ResolvedPara {
-        let mut rp = self.doc.styles.resolve_para(props);
+        let mut rp = self.resolve_para(props);
         if rp.space_lines.iter().any(|l| *l != 0.0) {
             rp.set_line_unit(self.grid.line.unwrap_or(wordcraft_doc::resolve::LINE_UNIT));
         }
@@ -311,12 +318,12 @@ impl Ctx<'_> {
     pub(crate) fn has_label(&self, p: &Paragraph) -> bool {
         p.props
             .numbering
-            .or_else(|| self.doc.styles.resolve_para(&p.props).numbering)
+            .or_else(|| self.resolve_para(&p.props).numbering)
             .filter(|n| n.num != 0)
             .is_some_and(|n| self.numbering.shows_label(n.num, n.level))
     }
     pub(crate) fn next_label(&mut self, p: &Paragraph) -> Option<(String, Level)> {
-        let n = p.props.numbering.or_else(|| self.doc.styles.resolve_para(&p.props).numbering).filter(|n| n.num != 0)?;
+        let n = p.props.numbering.or_else(|| self.resolve_para(&p.props).numbering).filter(|n| n.num != 0)?;
         if let Some(log) = &mut self.num_log
             && !log.contains(&n.num)
         {
@@ -637,6 +644,7 @@ mod tests {
             cache: &mut cache,
             opts: &opts,
             counters: Default::default(),
+            para_memo: Default::default(),
             num_log: None,
             fields: FieldCtx::default(),
             notes_hash: 0,
