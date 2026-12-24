@@ -26,3 +26,14 @@ A call-graph profile (`valgrind --tool=callgrind`) of the cost that grows with t
 ## What would make it faster
 
 Remembering the resolved paragraph properties per style and paragraph (invalidated when the style sheet changes) would remove roughly a third of a keystroke. That needs a cache that survives edits to `StyleSheet.styles`, which is a public field today, so it should be done together with the layout's style-environment hash (`styles_env_hash`). Beyond that, a keystroke only changes one paragraph, so the real fix is to keep the pages before the edited paragraph and stop the pass when the pages after it come out unchanged. That is a change to `pass::layout_pass` and the flow, not a small one.
+
+## Documents with large tables
+
+The same measurement on synthetic files made mostly of tables (four-column rows of a few words, `typing_bench`, per keystroke in the middle):
+
+| Document | Pages | Per keystroke |
+|---|---|---|
+| One table of 3,000 rows | 141 | 90 to 125 ms |
+| 40 tables of 100 rows | 197 | 93 to 112 ms |
+
+Per page this is about five times the cost of running text (316 pages of text: 57 ms with the per-pass style memo). The profile differs too: style resolving for table paragraphs is under 2% of all instructions, because the cell paragraphs already go through the memo for everything but the table style's own patch. The cost is in building each paragraph's cache key (about 9%) and in the row-by-row placement of the table (`place_table`, `layout_table_rows`, `finish_table_rows`, with millions of small copies). A style memo for table paragraphs would save 2 to 3 ms of 100, so it was not built. The fix is the same as for text: do not run the pass again over pages the edit cannot change.
