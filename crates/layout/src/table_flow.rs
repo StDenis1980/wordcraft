@@ -137,7 +137,7 @@ fn row_has_own_top(row: &wordcraft_doc::Row) -> bool {
 /// Tinta Office: whether the first paragraph of `row`'s first cell asks for a page break before it.
 fn row_breaks_page(ctx: &Ctx, row: &wordcraft_doc::Row) -> bool {
     let first = row.cells.first().and_then(|c| c.blocks.first());
-    first.is_some_and(|b| matches!(&**b, wordcraft_doc::Block::Para(p) if ctx.doc.styles.resolve_para(&p.props).page_break_before))
+    first.is_some_and(|b| matches!(&**b, wordcraft_doc::Block::Para(p) if ctx.resolve_para(&p.props).page_break_before))
 }
 
 /// The room a table in the text needs to start after a paragraph: its own space above, its repeated

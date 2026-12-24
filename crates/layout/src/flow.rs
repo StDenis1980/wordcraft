@@ -39,8 +39,8 @@ pub(crate) fn place_para(ctx: &mut Ctx, pb: &mut PageBuilder, p: &Paragraph, blo
         p.section.is_none()
             && ctx.quiet_marks.binary_search(&block).is_err()
             && ctx.stacked_marks.binary_search(&block).is_err()
-            && !ctx.doc.styles.resolve_para(&p.props).page_break_before
-            && !ctx.doc.styles.resolve_para(&p.props).bidi
+            && !ctx.resolve_para(&p.props).page_break_before
+            && !ctx.resolve_para(&p.props).bidi
     });
     match goes_on {
         Some(j) => place_para_joined(ctx, pb, p, (block, body_top), j),
@@ -277,7 +277,7 @@ fn place_para_alone(ctx: &mut Ctx, pb: &mut PageBuilder, p: &Paragraph, block: u
         if closes_section
             && below_content
             && let Some(above) = prev.as_mut()
-            && drops_space_after(above, &ctx.doc.styles.resolve_para(&p.props), ctx.has_label(p))
+            && drops_space_after(above, &ctx.resolve_para(&p.props), ctx.has_label(p))
         {
             y_left -= above.2;
             above.2 = 0.0;
@@ -291,7 +291,7 @@ fn place_para_alone(ctx: &mut Ctx, pb: &mut PageBuilder, p: &Paragraph, block: u
             // keeps a same-style paragraph's space before after it (Word). What the mark left of the
             // space after above it (`y_left`) drops only as it would before the mark itself.
             // (Only a section's visible closing mark: a hidden empty paragraph is no paragraph at all.)
-            let (style, labelled) = (ctx.doc.styles.resolve_para(&p.props).style, ctx.has_label(p));
+            let (style, labelled) = (ctx.resolve_para(&p.props).style, ctx.has_label(p));
             // Under a table (no paragraph above) it is the paragraph above all the same, with no
             // space after left above it (#11436).
             let prev = if closes_section {
@@ -1490,7 +1490,7 @@ fn space_after_kept(ctx: &Ctx, block: usize, rp: &wordcraft_doc::resolve::Resolv
         return 0.0;
     }
     if let Some(Block::Para(next)) = ctx.doc.body.get(block + 1).map(|b| &**b) {
-        let nrp = ctx.doc.styles.resolve_para(&next.props);
+        let nrp = ctx.resolve_para(&next.props);
         if nrp.style == rp.style && rp.contextual_spacing {
             return 0.0;
         }
@@ -1556,10 +1556,10 @@ fn next_first_line(ctx: &mut Ctx, block: usize, width: f32, depth: usize, new_pa
         // An empty paragraph closing the section before a new page stays at the bottom of a full
         // page (`stays_at_bottom`): it needs no room (#3934, measured in Word). Unless it keeps its
         // lines together, which moves it first (`keep_together`).
-        Some(Block::Para(p)) if new_page && p.section.is_some() && p.text.is_empty() && !ctx.doc.styles.resolve_para(&p.props).keep_lines => 0.0,
+        Some(Block::Para(p)) if new_page && p.section.is_some() && p.text.is_empty() && !ctx.resolve_para(&p.props).keep_lines => 0.0,
         Some(Block::Para(p)) => {
             // Keep list indents and label metrics without consuming the document counters.
-            let rp = ctx.doc.styles.resolve_para(&p.props);
+            let rp = ctx.resolve_para(&p.props);
             counters.note_paragraph(&ctx.doc.styles, p);
             let label =
                 p.props.numbering.or(rp.numbering).filter(|n| n.num != 0).and_then(|n| counters.next_label_indexed(&ctx.numbering, n.num, n.level));
@@ -1599,7 +1599,7 @@ fn next_first_line(ctx: &mut Ctx, block: usize, width: f32, depth: usize, new_pa
                 _ => None,
             });
             let dropped_before = prev_para.is_some_and(|prev| {
-                let prp = ctx.doc.styles.resolve_para(&prev.props);
+                let prp = ctx.resolve_para(&prev.props);
                 (pl.rp.style == prp.style && pl.rp.contextual_spacing) || (pl.rp.before_auto && ctx.has_label(prev) && ctx.has_label(p))
             });
             let space_before = if dropped_before { 0.0 } else { pl.rp.space_before };

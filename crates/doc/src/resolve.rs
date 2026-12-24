@@ -356,6 +356,11 @@ const MAX_CHARS: f32 = 1584.0;
 /// The most space in lines (Word allows spacing up to 1584 pt, 132 lines of 12 pt).
 const MAX_LINES: f32 = 132.0;
 
+/// The style chains of one style sheet resolved so far, by style id: kept for one layout pass, in
+/// which the style sheet doesn't change ([`StyleSheet::resolve_para_memo`]).
+#[derive(Default)]
+pub struct ParaStyleMemo(std::cell::RefCell<std::collections::HashMap<String, ParaProps>>);
+
 impl StyleSheet {
     /// Paragraph properties after defaults and the style chain (without direct formatting).
     pub fn para_style_props(&self, style: &str) -> (ParaProps, CharProps) {
@@ -435,7 +440,30 @@ impl StyleSheet {
         if let Some(t) = table {
             defaults.overlay(&ParaProps { style: None, ..t.clone() });
         }
-        let (mut base, _) = self.para_style_props_over(&style, defaults, CharProps::default());
+        let (base, _) = self.para_style_props_over(&style, defaults, CharProps::default());
+        self.resolve_para_over(p, base, &style)
+    }
+
+    /// [`StyleSheet::resolve_para_in`] with no table style, taking the style chain's result from
+    /// `memo` once per style. `memo` must only be used with this style sheet, unchanged.
+    pub fn resolve_para_memo(&self, p: &ParaProps, memo: &ParaStyleMemo) -> ResolvedPara {
+        let style = p.style.as_deref().unwrap_or("Normal");
+        let base = {
+            let mut m = memo.0.borrow_mut();
+            match m.get(style) {
+                Some(b) => b.clone(),
+                None => {
+                    let b = self.para_style_props_over(style, self.default_para.clone(), CharProps::default()).0;
+                    m.insert(style.to_string(), b.clone());
+                    b
+                }
+            }
+        };
+        self.resolve_para_over(p, base, style)
+    }
+
+    /// `p`'s direct formatting over `base`, the style chain's properties for `style`.
+    fn resolve_para_over(&self, p: &ParaProps, mut base: ParaProps, style: &str) -> ResolvedPara {
         let mut direct = p.clone();
         if let (Some(b), Some(d)) = (base.tabs.clone(), direct.tabs.clone()) {
             let mut merged: Vec<TabStop> = b.into_iter().filter(|t| !d.iter().any(|a| (a.pos - t.pos).abs() < 0.5)).collect();
@@ -443,11 +471,11 @@ impl StyleSheet {
             direct.tabs = Some(merged);
         }
         base.overlay(&direct);
-        let mut rp = ResolvedPara::from(&base, &style);
+        let mut rp = ResolvedPara::from(&base, style);
         // Indents in characters: measured in the style's font size here; layout measures them in
         // the paragraph mark's (`set_char_unit`), which direct formatting may change.
         if rp.indent_chars.iter().any(|c| *c != 0.0) {
-            rp.set_char_unit(self.resolve_char(Some(&style), &CharProps::default()).size);
+            rp.set_char_unit(self.resolve_char(Some(style), &CharProps::default()).size);
         }
         // Spacing in lines: 12 pt lines here; layout uses the section's line grid if it has one.
         if rp.space_lines.iter().any(|l| *l != 0.0) {
