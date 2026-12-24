@@ -127,7 +127,7 @@ modules:
       # the two equal).
       - type: git
         url: https://github.com/StDenis1980/craft-i18n
-        commit: 0809e68a82510e0b6c972c951fcb347ff0f0693a
+        commit: 376035e92da081b5558dca6a0452690666f2b621
         dest: craft-i18n
       - type: git
         url: https://github.com/storytold/craft-fonts
