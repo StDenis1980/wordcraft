@@ -293,6 +293,8 @@ no-break space, a figure space or an ideographic space (`autocorrect_finds_the_w
   limited to the document's styles (`bold_and_italic_marks_become_formatting`,
   `bold_and_italic_marks_stay_as_typed_unless_they_enclose_words`,
   `autocorrect_goes_on_after_bold_and_italic_marks`).
+- Smart quotes take the marks of the language of what is typed (run, style, document default, then the editing language): `"` and `'` give „ “ ‚ ‘ in German, Czech and Slovak, „ ” ‚ ’ in Polish, « » ‹ › in French and Swiss German, « » „ “ in Russian, Ukrainian and Belarusian; Spanish, Catalan, Portuguese, English and the rest keep “ ” ‘ ’. A `'` after a letter is the apostrophe ’ unless a nested quote is open (`geht’s`, `м’яч`, `l’aigua`). Chosen from well-known Word behaviour, not compared side by side here; Ukrainian follows Russian by analogy, and French's no-break spaces inside « » are not added (`smart_quotes_follow_the_documents_language`, `smart_quotes_follow_the_runs_language`).
+- Spanish ¿ and ¡ don't hide the sentence start: the word after them is capitalised at a paragraph's start and after a sentence end (`¿cómo estás?` → `¿Cómo estás?`), not in the middle of a sentence (`the_word_after_an_inverted_mark_starts_the_sentence`).
 - `word -- word` → en dash, `word - word` → en dash, `word--word` → em dash (`dashes`).
 - Web addresses become links; following text isn't linked (`web_addresses_become_links`).
 - A hyperlink covers only its own text: typing at either end of it, or after Enter at its end,

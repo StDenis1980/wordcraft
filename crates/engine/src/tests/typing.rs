@@ -6280,3 +6280,69 @@ fn undo_right_after_enter_undoes_only_the_autocorrect() {
     assert_eq!(exact(&s), ["hello", ""]);
     assert_eq!(s.sel.focus, Pos::body(1, 0));
 }
+
+/// Typed in a document whose default language is `lang`, key by key.
+fn typed_in(lang: &str, keys: &str) -> String {
+    let mut s = s();
+    run(&mut s, "review.language", json!({"lang": lang, "default": true}));
+    typ(&mut s, keys);
+    s.doc.plain_text(StoryRef::Body)
+}
+
+/// The straight quotes typed in a document become the quotation marks of its language: the
+/// double pair for `"`, the nested pair for `'`; Spanish, Catalan and English keep “ ” ‘ ’.
+#[test]
+fn smart_quotes_follow_the_documents_language() {
+    let keys = "say \"a 'b' c\" ok";
+    assert_eq!(typed_in("en-US", keys), "Say “a ‘b’ c” ok");
+    for lang in ["es-ES", "ca-ES", "pt-BR", "xx-XX"] {
+        assert_eq!(typed_in(lang, keys), "Say “a ‘b’ c” ok", "{lang}");
+    }
+    assert_eq!(typed_in("de-DE", keys), "Say „a ‚b‘ c“ ok");
+    assert_eq!(typed_in("cs-CZ", keys), "Say „a ‚b‘ c“ ok");
+    assert_eq!(typed_in("pl-PL", keys), "Say „a ‚b’ c” ok");
+    assert_eq!(typed_in("fr-FR", keys), "Say «a ‹b› c» ok");
+    assert_eq!(typed_in("de-CH", keys), "Say «a ‹b› c» ok");
+    for lang in ["ru-RU", "uk-UA"] {
+        assert_eq!(typed_in(lang, keys), "Say «a „b“ c» ok", "{lang}");
+    }
+    // The apostrophe after a letter closes in every language (Catalan l’, d’).
+    assert_eq!(typed_in("ca-ES", "l'aigua d'ahir "), "L’aigua d’ahir ");
+    assert_eq!(typed_in("uk-UA", "it's "), "It’s ");
+    assert_eq!(typed_in("uk-UA", "м'яч "), "М’яч ");
+    assert_eq!(typed_in("de-DE", "geht's "), "Geht’s ");
+    // The paragraph start opens, and a quote after the language's own opening mark nests.
+    assert_eq!(typed_in("de-DE", "\"'x'\""), "„‚x‘“");
+    assert_eq!(typed_in("uk-UA", "\"'x'\""), "«„x“»");
+}
+
+/// A run's own language beats the document's: typing Ukrainian in an English document
+/// gives « ».
+#[test]
+fn smart_quotes_follow_the_runs_language() {
+    let mut s = s();
+    typ(&mut s, "a");
+    run(&mut s, "select.all", json!({}));
+    run(&mut s, "review.language", json!({"lang": "uk-UA"}));
+    run(&mut s, "caret.docEnd", json!({}));
+    typ(&mut s, " \"b\"");
+    assert_eq!(s.doc.plain_text(StoryRef::Body), "A «b»");
+}
+
+/// Spanish opens questions and exclamations with ¿ and ¡: the word after one starts the sentence,
+/// so it is capitalised at a paragraph's start and after a sentence's end, and not in the middle
+/// of a sentence.
+#[test]
+fn the_word_after_an_inverted_mark_starts_the_sentence() {
+    let text = typed_in("es-ES", "¿cómo estás? bien. ¡hola! que tal. ¿qué? sí ");
+    assert_eq!(text, "¿Cómo estás? Bien. ¡Hola! Que tal. ¿Qué? Sí ");
+    assert_eq!(typed_in("es-ES", "hola. ¿qué tal? "), "Hola. ¿Qué tal? ");
+    // In the middle of a sentence the question is not a new one.
+    assert_eq!(typed_in("es-ES", "dime ¿qué tal? "), "Dime ¿qué tal? ");
+    // A lone mark, a mixed-case word and the option off leave the text as typed.
+    assert_eq!(typed_in("es-ES", "¿iPhone? "), "¿iPhone? ");
+    let mut s = s();
+    run(&mut s, "tools.autocorrect", json!({"capSentences": false}));
+    typ(&mut s, "¿cómo estás? ");
+    assert_eq!(s.doc.plain_text(StoryRef::Body), "¿cómo estás? ");
+}
