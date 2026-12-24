@@ -752,7 +752,12 @@ fn search_matches(s: &Session, story: StoryRef, mode: SearchMode<'_>) -> Result<
                     _ => hay.get(..m.start()).and_then(|t| t.chars().next_back()),
                 }
                 .filter(|c| *c != find_pattern::SECT_MARK);
-                let quotes = if smart { find_pattern::Quotes::Smart { before } } else { find_pattern::Quotes::Straight };
+                let lang = if smart {
+                    pos_of(m.start(), false).and_then(|a| super::text::lang_at(&s.doc, &a)).or_else(|| s.editing_lang.clone())
+                } else {
+                    None
+                };
+                let quotes = if smart { find_pattern::Quotes::Smart { before, lang: lang.as_deref() } } else { find_pattern::Quotes::Straight };
                 let rep = pieces.as_ref().map(|pc| {
                     let captured = |range| {
                         if opts.regex { regex_capture(&hay, &segs, range) } else { std::borrow::Cow::Borrowed(hay.get(range).unwrap_or("")) }

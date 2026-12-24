@@ -368,12 +368,13 @@ pub enum Piece {
 
 /// How a quote typed in Replace with goes in (#7307).
 #[derive(Clone, Copy, Debug)]
-pub enum Quotes {
+pub enum Quotes<'a> {
     /// As typed.
     Straight,
     /// Curled by the typing rule ("straight quotes with smart quotes"): `before` is the character
-    /// in front of the match, `None` at a paragraph's start.
-    Smart { before: Option<char> },
+    /// in front of the match, `None` at a paragraph's start, and `lang` the language of the text
+    /// there (its quotation marks), `None` for the default “ ”.
+    Smart { before: Option<char>, lang: Option<&'a str> },
 }
 
 /// Read Replace with text: `^` codes (unless `literal`), `\1`–`\9` with wildcards, and with a
@@ -532,7 +533,7 @@ fn as_inserted(s: &str) -> String {
 
 /// Fill in Replace with text for one match: `found` is the matched text, `group(n)` a group's.
 /// A typed quote is curled by what goes in before it: the replacement so far, else `before`.
-pub fn expand(pieces: &[Piece], found: &str, group: &dyn Fn(usize) -> Option<String>, clip: &str, quotes: Quotes) -> String {
+pub fn expand(pieces: &[Piece], found: &str, group: &dyn Fn(usize) -> Option<String>, clip: &str, quotes: Quotes<'_>) -> String {
     let mut out = String::new();
     for p in pieces {
         match p {
@@ -543,7 +544,10 @@ pub fn expand(pieces: &[Piece], found: &str, group: &dyn Fn(usize) -> Option<Str
             Piece::Named(_) => {}
             Piece::Quote(q) => {
                 let curly = match quotes {
-                    Quotes::Smart { before } => super::text::smart_quote(out.chars().next_back().or(before), *q),
+                    Quotes::Smart { before, lang } => {
+                        let nested = super::text::nested_quote_open(lang, &out);
+                        super::text::smart_quote_in(lang, nested, out.chars().next_back().or(before), *q)
+                    }
                     Quotes::Straight => None,
                 };
                 match curly {
@@ -588,7 +592,7 @@ mod tests {
     }
 
     fn curled(with: &str, o: &Opts, before: Option<char>) -> String {
-        expand(&parse_replace(with, o), "", &|_| None, "", Quotes::Smart { before })
+        expand(&parse_replace(with, o), "", &|_| None, "", Quotes::Smart { before, lang: None })
     }
 
     #[test]

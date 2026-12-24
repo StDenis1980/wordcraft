@@ -22,19 +22,19 @@ fn autoformat(s: &mut Session, text: &str) -> Option<String> {
     // The language of what is typed: the pending character format, else the character before the
     // caret (or the paragraph's start), resolved through the styles; none at all is the editing
     // language.
-    let lang = s
-        .pending
-        .as_ref()
-        .and_then(|p| p.lang.clone())
-        .or_else(|| {
-            let at = before.char_indices().next_back().map_or(0, |(i, _)| i);
-            s.doc.styles.resolve_char(para.props.style.as_deref(), para.props_of_char(at)).lang.clone()
-        })
-        .or_else(|| s.editing_lang.clone());
+    let lang = s.pending.as_ref().and_then(|p| p.lang.clone()).or_else(|| lang_at(&s.doc, f)).or_else(|| s.editing_lang.clone());
     // Is a nested (single) quote still open? Otherwise a `'` after a letter is an apostrophe.
-    let [_, _, sq_open, sq_close] = quote_marks(lang.as_deref());
-    let nested_open = before.matches(sq_open).count() > before.matches(sq_close).count();
+    let nested_open = nested_quote_open(lang.as_deref(), before);
     smart_quote_in(lang.as_deref(), nested_open, before.chars().next_back(), c).map(String::from)
+}
+
+/// The language of the text at `at`: that of the character before it (the one after it at a
+/// paragraph's start), resolved through the run, the paragraph style and the document defaults.
+pub(crate) fn lang_at(doc: &wordcraft_doc::Document, at: &Pos) -> Option<String> {
+    let para = doc.para_at(at)?;
+    let before = para.text.get(..at.off)?;
+    let from = before.char_indices().next_back().map_or(0, |(i, _)| i);
+    doc.styles.resolve_char(para.props.style.as_deref(), para.props_of_char(from)).lang.clone()
 }
 
 /// The quotation marks Word types for a language: the double pair, then the single (nested) pair.
@@ -54,15 +54,17 @@ fn quote_marks(lang: Option<&str>) -> [&'static str; 4] {
     }
 }
 
-/// The curly form of a straight quote `c` that follows `prev` (`None` at a paragraph's start):
-/// opening after a space, an opening bracket, a dash or the other opening quote, else closing.
-/// A quote typed in Replace with goes in by the same rule (#7307), in the default pairs.
-pub(crate) fn smart_quote(prev: Option<char>, c: char) -> Option<&'static str> {
-    smart_quote_in(None, true, prev, c)
+/// Does `text` hold a nested (single) quote of `lang` that is still open?
+pub(crate) fn nested_quote_open(lang: Option<&str>, text: &str) -> bool {
+    let [_, _, sq_open, sq_close] = quote_marks(lang);
+    text.matches(sq_open).count() > text.matches(sq_close).count()
 }
 
-/// [`smart_quote`] in the quotation marks of `lang` (`„text“` in German, `«text»` in French,
-/// Russian and Ukrainian, `„text”` in Polish); the single quote is the nested pair. Where the
+/// The curly form of a straight quote `c` that follows `prev` (`None` at a paragraph's start):
+/// opening after a space, an opening bracket, a dash or the other opening quote, else closing.
+/// A quote typed in Replace with goes in by the same rule (#7307). The marks are those of `lang`
+/// (`„text“` in German, `«text»` in French, Russian and Ukrainian, `„text”` in Polish, else
+/// `“text”`); the single quote is the nested pair. Where the
 /// nested pair's closing mark isn't ’ (German ‘, Russian “), a `'` after a letter closes only a
 /// nested quote still open (`nested_open`); otherwise it is the apostrophe ’ (`geht’s`, `м’ята`).
 pub(crate) fn smart_quote_in(lang: Option<&str>, nested_open: bool, prev: Option<char>, c: char) -> Option<&'static str> {

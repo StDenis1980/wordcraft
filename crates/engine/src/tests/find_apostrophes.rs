@@ -180,3 +180,31 @@ fn coded_quotes_and_smart_quotes_off_replace_with_straight_quotes() {
     assert_eq!(run(&mut s, "edit.replaceAll", json!({"text": "\"", "with": "\"", "regex": false}))["replaced"], 2);
     assert_eq!(text(&s), "\"hi\"");
 }
+
+/// A quote typed in Replace with takes the quotation marks of the language at the match, as typing
+/// does: German „ “, French « », Polish „ ”, Ukrainian « »; a run's own language beats the
+/// document's, and other languages keep “ ”.
+#[test]
+fn a_quote_typed_in_replace_with_follows_the_language_at_the_match() {
+    let replaced = |lang: &str| {
+        let mut s = s();
+        run(&mut s, "review.language", json!({"lang": lang, "default": true}));
+        run(&mut s, "document.setText", json!({"text": "say ^q1 and geht^q2s ok"}));
+        assert_eq!(run(&mut s, "edit.replaceAll", json!({"text": "^q1", "with": "\"'x'\""}))["replaced"], 1);
+        assert_eq!(run(&mut s, "edit.replaceAll", json!({"text": "^q2", "with": "'"}))["replaced"], 1);
+        text(&s)
+    };
+    assert_eq!(replaced("en-US"), "say “‘x’” and geht’s ok");
+    assert_eq!(replaced("es-ES"), "say “‘x’” and geht’s ok");
+    assert_eq!(replaced("de-DE"), "say „‚x‘“ and geht’s ok");
+    assert_eq!(replaced("fr-FR"), "say «‹x›» and geht’s ok");
+    assert_eq!(replaced("pl-PL"), "say „‚x’” and geht’s ok");
+    assert_eq!(replaced("uk-UA"), "say «„x“» and geht’s ok");
+    // The run's own language wins over the document default.
+    let mut s = super::s();
+    run(&mut s, "document.setText", json!({"text": "ab ^q"}));
+    run(&mut s, "select.range", json!({"anchor": wordcraft_doc::Pos::body(0, 0), "focus": wordcraft_doc::Pos::body(0, 5)}));
+    run(&mut s, "review.language", json!({"lang": "de-DE"}));
+    assert_eq!(run(&mut s, "edit.replaceAll", json!({"text": "^q", "with": "\""}))["replaced"], 1);
+    assert_eq!(text(&s), "ab „");
+}
