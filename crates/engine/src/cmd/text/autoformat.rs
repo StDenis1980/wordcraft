@@ -19,22 +19,66 @@ fn autoformat(s: &mut Session, text: &str) -> Option<String> {
     let f = &s.sel.focus;
     let para = s.doc.para_at(f)?;
     let before = para.text.get(..f.off)?;
-    smart_quote(before.chars().next_back(), c).map(String::from)
+    // The language of what is typed: the pending character format, else the character before the
+    // caret (or the paragraph's start), resolved through the styles; none at all is the editing
+    // language.
+    let lang = s
+        .pending
+        .as_ref()
+        .and_then(|p| p.lang.clone())
+        .or_else(|| {
+            let at = before.char_indices().next_back().map_or(0, |(i, _)| i);
+            s.doc.styles.resolve_char(para.props.style.as_deref(), para.props_of_char(at)).lang.clone()
+        })
+        .or_else(|| s.editing_lang.clone());
+    // Is a nested (single) quote still open? Otherwise a `'` after a letter is an apostrophe.
+    let [_, _, sq_open, sq_close] = quote_marks(lang.as_deref());
+    let nested_open = before.matches(sq_open).count() > before.matches(sq_close).count();
+    smart_quote_in(lang.as_deref(), nested_open, before.chars().next_back(), c).map(String::from)
+}
+
+/// The quotation marks Word types for a language: the double pair, then the single (nested) pair.
+/// Spanish, Catalan, Portuguese, English and any language not listed keep the curly
+/// quotes “ ” ‘ ’.
+fn quote_marks(lang: Option<&str>) -> [&'static str; 4] {
+    let lower = lang.unwrap_or_default().to_ascii_lowercase();
+    let tag = lower.replace('_', "-");
+    let primary = tag.split('-').next().unwrap_or_default();
+    match primary {
+        "de" if tag.starts_with("de-ch") || tag.starts_with("de-li") => ["\u{AB}", "\u{BB}", "\u{2039}", "\u{203A}"],
+        "de" | "cs" | "sk" => ["\u{201E}", "\u{201C}", "\u{201A}", "\u{2018}"],
+        "pl" => ["\u{201E}", "\u{201D}", "\u{201A}", "\u{2019}"],
+        "fr" => ["\u{AB}", "\u{BB}", "\u{2039}", "\u{203A}"],
+        "ru" | "uk" | "be" => ["\u{AB}", "\u{BB}", "\u{201E}", "\u{201C}"],
+        _ => ["\u{201C}", "\u{201D}", "\u{2018}", "\u{2019}"],
+    }
 }
 
 /// The curly form of a straight quote `c` that follows `prev` (`None` at a paragraph's start):
 /// opening after a space, an opening bracket, a dash or the other opening quote, else closing.
-/// A quote typed in Replace with goes in by the same rule (#7307).
+/// A quote typed in Replace with goes in by the same rule (#7307), in the default pairs.
 pub(crate) fn smart_quote(prev: Option<char>, c: char) -> Option<&'static str> {
+    smart_quote_in(None, true, prev, c)
+}
+
+/// [`smart_quote`] in the quotation marks of `lang` (`„text“` in German, `«text»` in French,
+/// Russian and Ukrainian, `„text”` in Polish); the single quote is the nested pair. Where the
+/// nested pair's closing mark isn't ’ (German ‘, Russian “), a `'` after a letter closes only a
+/// nested quote still open (`nested_open`); otherwise it is the apostrophe ’ (`geht’s`, `м’ята`).
+pub(crate) fn smart_quote_in(lang: Option<&str>, nested_open: bool, prev: Option<char>, c: char) -> Option<&'static str> {
+    let [dq_open, dq_close, sq_open, sq_close] = quote_marks(lang);
+    let first = |m: &str| m.chars().next();
     let opening = prev.is_none_or(|p| {
         p.is_whitespace()
             || "([{<\u{2014}\u{2013}\u{00AB}\u{2039}\u{201E}\u{201A}".contains(p)
-            || (c == '"' && p == '\u{2018}')
-            || (c == '\'' && p == '\u{201C}')
+            || (c == '"' && Some(p) == first(sq_open))
+            || (c == '\'' && Some(p) == first(dq_open))
     });
     match c {
-        '"' => Some(if opening { "\u{201C}" } else { "\u{201D}" }),
-        '\'' => Some(if opening { "\u{2018}" } else { "\u{2019}" }),
+        '"' => Some(if opening { dq_open } else { dq_close }),
+        '\'' if opening => Some(sq_open),
+        '\'' if nested_open => Some(sq_close),
+        '\'' => Some("\u{2019}"),
         _ => None,
     }
 }

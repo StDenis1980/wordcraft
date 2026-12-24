@@ -146,7 +146,11 @@ pub fn autocorrect_word(s: &mut Session, on_enter: bool) -> Result<(), CmdError>
     let exceptions = ac.exception_list();
     // A replacement of several words ("brb" → "be right back") is capitalised by its first.
     let first = word.split_whitespace().next().unwrap_or("");
-    let next = if first.len() < word.len() {
+    // Spanish opens a question or an exclamation with ¿ or ¡: the word after it starts the sentence
+    // ("¿cómo estás?" → "¿Cómo estás?").
+    let lead = first.len() - first.trim_start_matches(['\u{BF}', '\u{A1}']).len();
+    let first = first.get(lead..).unwrap_or("");
+    let next = if lead + first.len() < word.len() {
         ' '
     } else if on_enter {
         '\n'
@@ -168,11 +172,12 @@ pub fn autocorrect_word(s: &mut Session, on_enter: bool) -> Result<(), CmdError>
     let day = ac.cap_days && DAYS.contains(&first);
     if sentence || day {
         let para = s.doc.para_mut(f.story, &f.path)?;
-        if let Some(c) = word.chars().next() {
+        if let Some(c) = word.get(lead..).and_then(|w| w.chars().next()) {
             let up = upper_char(c, turkic);
-            let props = para.props_of_char(start).clone().without_symbol();
-            para.delete(start, start + c.len_utf8())?;
-            para.insert_text(start, &up, &props)?;
+            let at_c = start + lead;
+            let props = para.props_of_char(at_c).clone().without_symbol();
+            para.delete(at_c, at_c + c.len_utf8())?;
+            para.insert_text(at_c, &up, &props)?;
             let off = (caret + up.len()).saturating_sub(c.len_utf8());
             s.sel = Selection::caret(Pos { off, ..f.clone() });
             if sentence && !prev.is_empty() && !replaced {
