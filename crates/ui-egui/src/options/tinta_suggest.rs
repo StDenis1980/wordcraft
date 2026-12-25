@@ -167,7 +167,14 @@ mod tests {
     use crate::prefs::Prefs;
     use crate::{Services, WordApp};
 
-    fn harness() -> egui_kittest::Harness<'static, WordApp> {
+    /// The user dictionary is process-wide and bumps a generation every window's chrome and
+    /// proofing pages are keyed on, so a word added by one test makes a page of another one rebuild
+    /// between a press and its release, and the click is lost. These tests hold this lock, which
+    /// keeps them from running side by side (one that adds a word would break the others).
+    static DICTIONARY: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    fn harness() -> (std::sync::MutexGuard<'static, ()>, egui_kittest::Harness<'static, WordApp>) {
+        let guard = DICTIONARY.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Services::default());
         std::sync::Arc::make_mut(&mut a.session.doc.styles).default_chr.lang = Some("es-ES".into());
         a.run("file.options", json!({"pane": "proofing"})).unwrap();
@@ -180,38 +187,20 @@ mod tests {
             a,
         );
         h.run_steps(4);
-        h
-    }
-
-    /// Clicks the control named `label` until `done` holds (at most 20 times). A click reaches a
-    /// frame only if nothing changes under the pointer meanwhile, and tests of this crate run side
-    /// by side in one process: another test adding a word to the shared dictionary, say, changes
-    /// every window's layout between the press and the release, and the click is lost. A test
-    /// about what a click does must not depend on that.
-    fn click_until(
-        h: &mut egui_kittest::Harness<'static, WordApp>,
-        label: &str,
-        done: impl Fn(&mut egui_kittest::Harness<'static, WordApp>) -> bool,
-    ) {
-        for _ in 0..20 {
-            h.get_by_label(label).click();
-            h.run_steps(2);
-            if done(h) {
-                return;
-            }
-        }
-        panic!("clicking \"{label}\" never had its effect");
+        (guard, h)
     }
 
     /// Off by default with the notice beside it; ticking it lists added words, and Send by email
     /// opens a mailto link to Tinta Office with them.
     #[test]
     fn the_option_lists_words_and_sends_them_by_email() {
-        let mut h = harness();
+        let (_guard, mut h) = harness();
         assert!(!h.state().session.prefs.tinta_suggest.enabled);
         let _ = h.get_by_label_contains("Off by default.");
         assert!(h.query_by_label("Send by email").is_none(), "no list while off");
-        click_until(&mut h, "Suggest my words for Tinta's dictionaries", |h| h.state().session.prefs.tinta_suggest.enabled);
+        h.get_by_label("Suggest my words for Tinta's dictionaries").click();
+        h.run_steps(2);
+        assert!(h.state().session.prefs.tinta_suggest.enabled);
         let _ = h.get_by_label("No words listed yet.");
         h.state_mut().run("file.options", json!({"addWords": ["tintaventana"]})).unwrap();
         h.run_steps(2);
@@ -227,20 +216,27 @@ mod tests {
             .find_map(|c| if let egui::OutputCommand::OpenUrl(u) = c { Some(u.url.clone()) } else { None })
             .unwrap_or_default();
         assert!(link.starts_with("mailto:hola@tintaoffice.com?") && link.contains("es%09tintaventana"), "{link}");
-        click_until(&mut h, "Clear the list", |h| h.state().session.prefs.tinta_suggest.words.is_empty());
-        click_until(&mut h, "Suggest my words for Tinta's dictionaries", |h| !h.state().session.prefs.tinta_suggest.enabled);
+        h.get_by_label("Clear the list").click();
+        h.run_steps(2);
+        assert!(h.state().session.prefs.tinta_suggest.words.is_empty());
+        h.get_by_label("Suggest my words for Tinta's dictionaries").click();
+        h.run_steps(2);
+        assert!(!h.state().session.prefs.tinta_suggest.enabled);
     }
 
     /// "Send them automatically" shows only while the option is on, with its own notice; a sent
     /// word is marked, and turning it off waits for the server to forget the installation's words.
     #[test]
     fn automatic_sending_is_a_second_checkbox() {
-        let mut h = harness();
+        let (_guard, mut h) = harness();
         assert!(h.query_by_label("Send them automatically").is_none(), "hidden while the option is off");
-        click_until(&mut h, "Suggest my words for Tinta's dictionaries", |h| h.state().session.prefs.tinta_suggest.enabled);
+        h.get_by_label("Suggest my words for Tinta's dictionaries").click();
+        h.run_steps(2);
         let _ = h.get_by_label_contains("Off by default too.");
         assert!(!h.state().session.prefs.tinta_suggest.auto);
-        click_until(&mut h, "Send them automatically", |h| h.state().session.prefs.tinta_suggest.auto);
+        h.get_by_label("Send them automatically").click();
+        h.run_steps(2);
+        assert!(h.state().session.prefs.tinta_suggest.auto);
         h.state_mut().run("file.options", json!({"addWords": ["tintaenviada"]})).unwrap();
         let p = &mut h.state_mut().session.prefs.tinta_suggest;
         let sent = wordcraft_engine::tinta_suggest::unsent(p);
@@ -248,7 +244,9 @@ mod tests {
         p.install_id = "0f8fad5b-d9cb-469f-a165-70867728950e".into();
         h.run_steps(2);
         let _ = h.get_by_label("tintaenviada  ·  es  ·  sent");
-        click_until(&mut h, "Send them automatically", |h| !h.state().session.prefs.tinta_suggest.auto);
+        h.get_by_label("Send them automatically").click();
+        h.run_steps(2);
+        assert!(!h.state().session.prefs.tinta_suggest.auto);
         let _ = h.get_by_label("Removing your words from the server's counts…");
     }
 
