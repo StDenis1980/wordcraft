@@ -464,6 +464,21 @@ fn bookmark_page_pos(doc: &wordcraft_doc::Document, name: &str, pos: Pos) -> Pos
     pos
 }
 
+/// The result of the formula field `instr` (field `k` of the paragraph at `path`). In a table cell
+/// it reads the cells around it. Outside a table a formula still works (ECMA-376 §17.16.5.21):
+/// numbers, functions of numbers and bookmarks give a value in the paragraph's language, and a
+/// cell reference (`ABOVE`, `A1`) has no table to read.
+fn formula_text(s: &Session, story: StoryRef, path: &Path, k: usize, instr: &str, bookmarks: &FormulaBookmarks) -> String {
+    let cell = path.cell().and_then(|(tp, r, c)| Some((s.doc.table(story, &tp)?, r, c)));
+    let lang = match (cell, s.doc.para(story, path)) {
+        (None, Some(p)) => field_lang(&s.doc, p, k).or_else(|| crate::cmd::default_lang(s)),
+        _ => crate::cmd::default_lang(s),
+    };
+    let empty = wordcraft_doc::Table::default();
+    let (t, r, c) = cell.unwrap_or((&empty, 0, 0));
+    evaluate_field_with_bookmarks(t, Some(&s.doc), lang.as_deref(), r, c, instr, bookmarks).unwrap_or_else(|e| format!("!{e}"))
+}
+
 /// [`update_fields`], or with `all` the whole document: the body (with SEQ, citations and TOC) and
 /// every part story, wherever the caret is (what printing needs).
 pub fn update_fields_in(s: &mut Session, all: bool) -> Result<(), CmdError> {
@@ -508,16 +523,7 @@ pub fn update_fields_in(s: &mut Session, all: bool) -> Result<(), CmdError> {
             let InlineObject::Field { instr, result, locked: false, .. } = o else { continue };
             // A table formula reads the cells around its own cell again.
             if instr.trim_start().starts_with('=') {
-                if let Some((tp, r, c)) = path.cell()
-                    && let Some(t) = s.doc.table(story, &tp)
-                {
-                    let default_lang = crate::cmd::default_lang(s);
-                    let text = match evaluate_field_with_bookmarks(t, Some(&s.doc), default_lang.as_deref(), r, c, instr, &formula_bookmarks) {
-                        Ok(text) => text,
-                        Err(e) => format!("!{e}"),
-                    };
-                    updates.push((k, text));
-                }
+                updates.push((k, formula_text(s, story, &path, k, instr, &formula_bookmarks)));
                 continue;
             }
             let name = wordcraft_layout::fields::field_name(instr);
