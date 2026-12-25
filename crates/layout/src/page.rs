@@ -122,6 +122,9 @@ pub(crate) struct PageBuilder<'a> {
     pub(crate) column_lines: Option<ColumnLines>,
     /// Set while a framed paragraph is placed in the flow: it takes the column's place across.
     pub(crate) frame_column: Option<FrameColumn>,
+    /// The text-anchored frame just placed: its block, frame, the page count and its bottom. The
+    /// next paragraph with the same frame is part of it and goes below ([`flow`]).
+    pub(crate) frame_above: Option<(usize, wordcraft_doc::props::TextFrame, usize, f32)>,
 }
 
 /// Where the lines between a section's columns go on a page: the page, the top of the section's

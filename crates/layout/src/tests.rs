@@ -34,6 +34,7 @@ mod style_memo;
 mod styleref;
 mod table_contact;
 mod table_first_line;
+mod text_frame;
 mod textbox;
 mod times_twin_fallback;
 mod tracked_effects;
