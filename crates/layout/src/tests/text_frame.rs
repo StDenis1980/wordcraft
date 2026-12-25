@@ -62,7 +62,7 @@ fn paragraphs_in_a_row_with_one_frame_are_stacked_not_overlaid() {
     }
     let l = lay(&d);
     let lines = hit::page_lines(&l.pages[0], StoryRef::Body);
-    let first = lines.iter().filter(|h| h.path == &Path::top(0)).next_back().unwrap();
+    let first = lines.iter().rfind(|h| h.path == &Path::top(0)).unwrap();
     let second = lines.iter().find(|h| h.path == &Path::top(1)).unwrap();
     assert!(second.top >= first.bottom - 0.5, "the second paragraph of the frame starts below the first ({} vs {})", second.top, first.bottom);
     assert!((second.left - first.left).abs() < 0.5, "both are at the frame's left edge");
