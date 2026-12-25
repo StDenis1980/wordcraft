@@ -114,11 +114,14 @@ fn place_page_text_frame(ctx: &mut Ctx, pb: &mut PageBuilder, p: &Paragraph, blo
         return false;
     }
     let Some(fr) = ctx.doc.styles.resolve_para_in(&p.props, None).frame else { return false };
-    if fr.h_anchor != "page" || fr.v_anchor != "page" {
+    // One anchored to its text vertically floats from the paragraph's place (below), if it holds
+    // anything to show: an empty one (a section's closing mark in a frame) stays in the flow.
+    let text_anchored = fr.v_anchor == "text" && p.section.is_none() && !(p.text.is_empty() && p.objects.is_empty());
+    if !text_anchored && (fr.h_anchor != "page" || fr.v_anchor != "page") {
         return false;
     }
     let float = frame_float(&fr);
-    if fr.y.abs() < 0.01 && float.v_align.is_none() {
+    if !text_anchored && fr.y.abs() < 0.01 && float.v_align.is_none() {
         let Some(column) = flow_frame_column(ctx, pb, &fr, &float) else { return false };
         pb.frame_column = Some(column);
         place_para_alone(ctx, pb, p, block, body_top);
