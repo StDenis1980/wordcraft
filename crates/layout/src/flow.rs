@@ -140,7 +140,15 @@ fn place_page_text_frame(ctx: &mut Ctx, pb: &mut PageBuilder, p: &Paragraph, blo
     if (width - initial_width).abs() > 0.01 {
         pl = again(ctx, eq_start, |ctx| ctx.para_labelled(p, width, None, &[], 0.0, label.clone()));
     }
-    let mut rect = float_rect(Some(page), (pb.col_x(), pb.col_w()), pb.y, width, height(pl.height), &float);
+    // Paragraphs in a row with the same frame are one frame, as Word has it: this one goes below
+    // the one before.
+    let below = pb
+        .frame_above
+        .take()
+        .filter(|(b, f, pages, _)| text_anchored && block > 0 && *b == block - 1 && *f == fr && *pages == pb.pages.len())
+        .map(|(.., bottom)| bottom);
+    let stack = |r: Rect| if let Some(bottom) = below { Rect { y: r.y.max(bottom), ..r } } else { r };
+    let mut rect = stack(float_rect(Some(page), (pb.col_x(), pb.col_w()), pb.y, width, height(pl.height), &float));
     let plain_top = pl.lines.first().map_or(0.0, |l| l.top);
     // Its floating objects, placed from the frame: its own text goes around them as their
     // wrapping says, as the body text after it does.
@@ -154,7 +162,7 @@ fn place_page_text_frame(ctx: &mut Ctx, pb: &mut PageBuilder, p: &Paragraph, blo
         }
         let excl = rel_exclusions(&own, rect.x, rect.y, 0.0);
         pl = again(ctx, eq_start, |ctx| ctx.para_labelled(p, width, None, &excl, 0.0, label.clone()));
-        let moved = float_rect(Some(page), (pb.col_x(), pb.col_w()), pb.y, width, height(pl.height), &float);
+        let moved = stack(float_rect(Some(page), (pb.col_x(), pb.col_w()), pb.y, width, height(pl.height), &float));
         settled = (moved.y - rect.y).abs() < 0.01 && (moved.x - rect.x).abs() < 0.01;
         rect = moved;
         own = frame_float_areas(ctx, p, page, rect, width);
@@ -207,6 +215,9 @@ fn place_page_text_frame(ctx: &mut Ctx, pb: &mut PageBuilder, p: &Paragraph, blo
     if let Some(area) = wrap_area(rect, &float, None) {
         pb.framed.push(area.0);
         pb.excl.push(area);
+    }
+    if text_anchored {
+        pb.frame_above = Some((block, fr.clone(), pb.pages.len(), rect.y + rect.h));
     }
     // They obstruct the page's top as the frame does: a page they reach into is not fresh.
     pb.framed.extend(own.iter().map(|a| a.0));
