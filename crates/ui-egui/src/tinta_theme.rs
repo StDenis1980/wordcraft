@@ -71,6 +71,7 @@ pub fn tinta_def() -> Option<Arc<ThemeDef>> {
         });
         for pins in [&mut def.pins.light, &mut def.pins.dark] {
             pins.colors.insert(ColorToken::LineOutline, Rgba::rgb(0, 0, 0).with_alpha(0));
+            pins.colors.insert(ColorToken::LineBorder, Rgba::rgb(0, 0, 0).with_alpha(0));
         }
         Some(Arc::new(def))
     })
