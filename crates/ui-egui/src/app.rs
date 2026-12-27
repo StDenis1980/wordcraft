@@ -42,6 +42,11 @@ static APP_SIZES: std::sync::LazyLock<std::sync::Arc<craft::theme::AppSizes>> = 
     std::sync::Arc::new(craft::theme::AppSizes { all, ..Default::default() })
 });
 
+/// WordCraft's own sizes, for the Tinta look to extend.
+pub(crate) fn app_sizes() -> std::sync::Arc<craft::theme::AppSizes> {
+    std::sync::Arc::clone(&APP_SIZES)
+}
+
 impl WordApp {
     /// Creates the app: adopts the system locale, then initializes the document session, UI state,
     /// services, printing, canvas, dialogs, previews and font tracking.
@@ -245,9 +250,11 @@ impl WordApp {
             .set(ComponentSet::Productivity);
         env.motion = self.ui.animations.motion_drawn(self.software_drawing);
         env.sizes = std::sync::Arc::clone(&APP_SIZES);
-        // Tinta Office: the Tinta look is a theme of its own ([`crate::tinta_theme`]).
+        // Tinta Office: the Tinta look is a theme of its own ([`crate::tinta_theme`]), with more air
+        // between controls.
         if let Some(def) = crate::tinta_theme::theme_def() {
             env = env.library_theme(def);
+            env.sizes = crate::tinta_theme::app_sizes();
         }
         env
     }

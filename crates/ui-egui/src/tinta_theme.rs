@@ -11,7 +11,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use craft::theme::{Rgba, ThemeDef, ThemeId};
+use craft::theme::{ColorToken, RadiusOffset, Rgba, ShapeSeed, ThemeDef, ThemeId};
 
 /// Off until the app reads its setting.
 static ON: AtomicBool = AtomicBool::new(false);
@@ -59,9 +59,47 @@ pub fn tinta_def() -> Option<Arc<ThemeDef>> {
         def.seeds.neutral = NEUTRAL;
         def.mode_seeds.light.neutral = None;
         def.mode_seeds.dark.neutral = None;
+        // Tinta Correo's shape: rounder buttons, fields and menus, and no outline round a neutral
+        // button (a soft tint marks it instead). A field keeps its edge: it must be seen to be used.
+        def.shape = Some(ShapeSeed {
+            radius: None,
+            radius_offset: Some(RadiusOffset { control: 2.0, surface: 2.0, window: 4.0 }),
+            button_radius: Some(8.0),
+            edge: None,
+            knob: None,
+            wells: None,
+        });
+        for pins in [&mut def.pins.light, &mut def.pins.dark] {
+            pins.colors.insert(ColorToken::LineOutline, Rgba::rgb(0, 0, 0).with_alpha(0));
+        }
         Some(Arc::new(def))
     })
     .clone()
+}
+
+/// WordCraft's sizes with the Tinta look's air: controls a little taller, wider gaps between them
+/// and roomier dialogs, as in Tinta Correo (buttons 12 by 6 points of padding, gaps of 8).
+pub fn app_sizes() -> Arc<craft::theme::AppSizes> {
+    use craft::theme::SizeValue;
+    static SIZES: std::sync::OnceLock<Arc<craft::theme::AppSizes>> = std::sync::OnceLock::new();
+    SIZES
+        .get_or_init(|| {
+            let mut sizes = (*crate::app::app_sizes()).clone();
+            for (path, value) in [
+                ("size.control.md", 32.0),
+                ("space.gap.inline", 7.0),
+                ("space.gap.item", 11.0),
+                ("space.gap.row", 7.0),
+                ("space.gap.stack", 9.0),
+                ("space.gap.section", 18.0),
+                ("space.pad.control", 9.0),
+                ("space.pad.dialog", 16.0),
+            ] {
+                sizes.all.insert(path.to_owned(), SizeValue::Number(value));
+            }
+            Arc::new(sizes)
+        })
+        .clone()
 }
 
 /// The theme the interface resolves from now: the Tinta theme while the look is on, else `None`
