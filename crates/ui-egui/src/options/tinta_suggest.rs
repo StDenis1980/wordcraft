@@ -167,7 +167,14 @@ mod tests {
     use crate::prefs::Prefs;
     use crate::{Services, WordApp};
 
-    fn harness() -> egui_kittest::Harness<'static, WordApp> {
+    /// The user dictionary is process-wide and bumps a generation every window's chrome and
+    /// proofing pages are keyed on, so a word added by one test makes a page of another one rebuild
+    /// between a press and its release, and the click is lost. These tests hold this lock, which
+    /// keeps them from running side by side (one that adds a word would break the others).
+    static DICTIONARY: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    fn harness() -> (std::sync::MutexGuard<'static, ()>, egui_kittest::Harness<'static, WordApp>) {
+        let guard = DICTIONARY.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Services::default());
         std::sync::Arc::make_mut(&mut a.session.doc.styles).default_chr.lang = Some("es-ES".into());
         a.run("file.options", json!({"pane": "proofing"})).unwrap();
@@ -180,14 +187,14 @@ mod tests {
             a,
         );
         h.run_steps(4);
-        h
+        (guard, h)
     }
 
     /// Off by default with the notice beside it; ticking it lists added words, and Send by email
     /// opens a mailto link to Tinta Office with them.
     #[test]
     fn the_option_lists_words_and_sends_them_by_email() {
-        let mut h = harness();
+        let (_guard, mut h) = harness();
         assert!(!h.state().session.prefs.tinta_suggest.enabled);
         let _ = h.get_by_label_contains("Off by default.");
         assert!(h.query_by_label("Send by email").is_none(), "no list while off");
@@ -221,7 +228,7 @@ mod tests {
     /// word is marked, and turning it off waits for the server to forget the installation's words.
     #[test]
     fn automatic_sending_is_a_second_checkbox() {
-        let mut h = harness();
+        let (_guard, mut h) = harness();
         assert!(h.query_by_label("Send them automatically").is_none(), "hidden while the option is off");
         h.get_by_label("Suggest my words for Tinta's dictionaries").click();
         h.run_steps(2);
