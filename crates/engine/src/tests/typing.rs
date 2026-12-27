@@ -6316,6 +6316,19 @@ fn smart_quotes_follow_the_documents_language() {
     assert_eq!(typed_in("uk-UA", "\"'x'\""), "«„x“»");
 }
 
+/// Catalan `l.l` inside a word becomes the geminated `l·l`; other languages, a sentence ending in
+/// `l.` and a full stop after a word start are left alone.
+#[test]
+fn catalan_l_dot_l_becomes_a_middle_dot() {
+    assert_eq!(typed_in("ca-ES", "intel.ligent "), "Intel·ligent ");
+    assert_eq!(typed_in("ca-ES", "col.legi "), "Col·legi ");
+    assert_eq!(typed_in("ca-ES", "ELS PAL.LIATS "), "ELS PAL·LIATS ");
+    assert_eq!(typed_in("es-ES", "intel.ligent "), "Intel.ligent ");
+    // A sentence ends in `l.`: the next sentence's `l` is a new word.
+    assert_eq!(typed_in("ca-ES", "ho vaig dir al. la "), "Ho vaig dir al. La ");
+    assert_eq!(typed_in("ca-ES", "x l.l "), "X l.l ");
+}
+
 /// A run's own language beats the document's: typing Ukrainian in an English document
 /// gives « ».
 #[test]
