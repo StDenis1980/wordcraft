@@ -496,7 +496,7 @@ fn place_section_blocks<'p>(
     outline: &Option<OutlinePass>,
     (mut block, last): (usize, usize),
     (balance, body_top): (bool, f32),
-) -> (usize, usize) {
+) -> (usize, usize, bool) {
     let mut from = balance.then(|| (block, Snap::take(pb, ctx)));
     while block <= last && ctx.doc.body.get(block).is_some() {
         // A new page since the last checkpoint: a pass can be taken up again from here (not in a
@@ -513,8 +513,7 @@ fn place_section_blocks<'p>(
                 && old.splice(i, pages, pb, &mut ctx.cache.checkpoints)
             {
                 ctx.cache.splices += 1;
-                block = last + 1;
-                break;
+                return (last + 1, 0, true);
             }
         }
         let before = balance.then(|| (pb.st.pages.len(), Snap::take(pb, ctx)));
@@ -528,7 +527,7 @@ fn place_section_blocks<'p>(
         block += 1;
     }
     let discarded = from.map_or(0, |(first, snap)| balance_columns(ctx, pb, (first, block), &snap, body_top));
-    (block, discarded)
+    (block, discarded, false)
 }
 
 /// Endnotes at the end of the section: those referenced so far. Whether there were any.
@@ -705,17 +704,30 @@ pub(crate) fn layout_pass(
     let mut pb = new_page_builder(sect_ref, first_sect.page_num_format, early, mode.web, !may_rewrap && !mode.reflow);
     // A document of the plain kind is taken up from the last pass's checkpoint, where its blocks
     // are the same, and its pass recorded for the next.
-    let plain_doc = !mode.reflow && early.is_empty() && plain(doc, opts, sections) && ctx.fields.notes.is_empty();
+    let mut endnotes = endnote_queue(&ctx);
+    let plain_doc = !mode.reflow && early.is_empty() && endnotes.is_empty() && plain(doc, opts, sections);
     let mut resume = ctx.cache.last.take().filter(|_| plain_doc).and_then(|mut l| {
         let keeps = |b: usize| doc.body.get(b).and_then(|b| b.as_para()).is_some_and(|p| ctx.resolve_para(&p.props).keep_next);
-        let at = l.matches(doc, ctx.cache.env, may_rewrap, sections).then(|| l.resume_point(doc, opts, keeps)).flatten()?;
+        let at = l.matches(doc, (ctx.cache.env, ctx.notes_hash), may_rewrap, sections).then(|| l.resume_point(doc, opts, keeps)).flatten()?;
         let mut later: Vec<Checkpoint> = l.checkpoints.drain(at..).collect();
         let cp = later.remove(0);
         Some((cp, later, l))
     });
     let mut resumed_used = None;
-    let mut first_tops = [0.0f32; 4];
-    let mut endnotes = endnote_queue(&ctx);
+    // The room each section leaves under its headers: what its pages were laid out with.
+    let mut tops_seen: Vec<[f32; 4]> = Vec::new();
+    let mut all_tops: Vec<[f32; 4]> = Vec::new();
+    if resume.is_some() {
+        let mut scratch = pb.clone();
+        for (si, (_, sect)) in sections.iter().enumerate() {
+            begin_section_state(&mut ctx, &mut scratch, (si, sect, sect.page_num_format), totals, mode.web);
+            let t = section_tops(&mut ctx, &hf, (si, sect), false);
+            ctx.fields.page_format = sect.page_num_format;
+            all_tops.push([t.body, t.first, t.foot, t.first_foot]);
+        }
+        resume = resume.take().filter(|(_, _, l)| l.tops == all_tops);
+    }
+    let resume_si = resume.as_ref().map_or(0, |(cp, ..)| cp.section());
     // Text boxes laid out in balancing attempts that were thrown away.
     let mut boxes_discarded = 0usize;
     let mut block = 0usize;
@@ -723,7 +735,7 @@ pub(crate) fn layout_pass(
     let mut prev_turn = TextDirection::Horizontal;
     // The section before ended with its endnotes, below its last paragraph.
     let mut noted = false;
-    for (si, (end, sect)) in sections.iter().enumerate() {
+    for (si, (end, sect)) in sections.iter().enumerate().skip(resume_si) {
         let page_format = sect.page_num_format;
         let turn = if mode.reflow { TextDirection::Horizontal } else { sect.text_direction };
         let sect: &SectionProps = match turned.get(si) {
@@ -747,11 +759,8 @@ pub(crate) fn layout_pass(
         ctx.fields.page_format = page_format;
         apply_section_grid(&mut ctx, &mut pb, sect);
         let sec = Sec { si, sect, page_format, start, tops };
-        if si == 0 {
-            first_tops = [tops.body, tops.first, tops.foot, tops.first_foot];
-        }
-        // The room the first section leaves is what its pages were laid out with.
-        let resumed = if si == 0 { resume.take().filter(|(_, _, l)| l.tops == first_tops) } else { None };
+        tops_seen.push([tops.body, tops.first, tops.foot, tops.first_foot]);
+        let resumed = if si == resume_si { resume.take() } else { None };
         let resuming = resumed.is_some();
         if mode.web && si > 0 {
             // one long page
@@ -775,8 +784,12 @@ pub(crate) fn layout_pass(
         }
         let last = (*end).min(doc.body.len().saturating_sub(1));
         let balance = prepare_section_end(&mut pb, sections, (si, mode.web));
-        let (next, discarded) = place_section_blocks(&mut ctx, &mut pb, &outline, (block, last), (balance, sec.tops.body));
+        let (next, discarded, caught_up) = place_section_blocks(&mut ctx, &mut pb, &outline, (block, last), (balance, sec.tops.body));
         (block, boxes_discarded) = (next, boxes_discarded + discarded);
+        if caught_up {
+            // The rest of the last pass, sections included, is taken over.
+            break;
+        }
         noted = section_endnotes(&mut ctx, &mut pb, &mut endnotes, (sect, si, block));
     }
     if pb.st.pages.is_empty() {
@@ -828,7 +841,8 @@ pub(crate) fn layout_pass(
             settings: doc.settings.clone(),
             author: (doc.core.title.as_str().into(), doc.core.creator.as_str().into()),
             sections: sections.iter().map(|(e, s)| (*e, (*s).clone())).collect(),
-            tops: first_tops,
+            tops: if resumed_used.is_some() { all_tops } else { tops_seen },
+            notes_hash: ctx.notes_hash,
             typing: opts.typing_word.map(|t| t.rev),
             body: doc.body.clone(),
             checkpoints: std::mem::take(&mut ctx.cache.checkpoints),

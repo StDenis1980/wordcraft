@@ -34,6 +34,11 @@ pub(crate) struct Checkpoint {
 }
 
 impl Checkpoint {
+    /// The section the block is in.
+    pub(crate) fn section(&self) -> usize {
+        self.st.sect_idx
+    }
+
     /// How many pages the builder had.
     pub(crate) fn pages(&self) -> usize {
         self.pages
@@ -148,8 +153,9 @@ pub(crate) struct LastPass {
     pub(crate) settings: Settings,
     pub(crate) author: (Arc<str>, Arc<str>),
     pub(crate) sections: Vec<(usize, SectionProps)>,
-    /// The room the section left for the body: top, first page's top, bottom, first page's bottom.
-    pub(crate) tops: [f32; 4],
+    /// The room each section left for the body: top, first page's top, bottom, first page's bottom.
+    pub(crate) tops: Vec<[f32; 4]>,
+    pub(crate) notes_hash: u64,
     /// The paragraph the word being typed was in, by revision.
     pub(crate) typing: Option<u64>,
     pub(crate) body: Blocks,
@@ -168,8 +174,9 @@ const BACK: usize = 1;
 
 impl LastPass {
     /// Whether what this pass depended on besides the body's blocks is as it is now.
-    pub(crate) fn matches(&self, doc: &Document, env: u64, rewrap: bool, sections: &[(usize, &SectionProps)]) -> bool {
+    pub(crate) fn matches(&self, doc: &Document, (env, notes_hash): (u64, u64), rewrap: bool, sections: &[(usize, &SectionProps)]) -> bool {
         self.env == env
+            && self.notes_hash == notes_hash
             && self.rewrap == rewrap
             && self.settings == doc.settings
             && *self.author.0 == *doc.core.title
@@ -206,21 +213,22 @@ impl LastPass {
     }
 }
 
-/// Whether a pass over a document with these sections can be resumed and recorded: one section
-/// of one column laid out for print, no notes, no line numbers, no vertical alignment and no
-/// turned text. What the body shows besides (page totals, floats above their anchors, text boxes)
-/// is checked once the blocks are placed, and a pass that finds any is done again in full.
+/// Whether a pass over a document with these sections can be resumed and recorded: print view,
+/// sections of one column with no line numbers, vertical alignment or turned text. What the body
+/// shows besides (page totals, floats above their anchors, text boxes, endnotes) is checked once
+/// the blocks are placed, and a pass that finds any is done again in full.
 pub(crate) fn plain(doc: &Document, opts: &LayoutOptions, sections: &[(usize, &SectionProps)]) -> bool {
-    let [(_, sect)] = sections else { return false };
     opts.view == ViewMode::Print
         && opts.outline.is_none()
         && !opts.comment_balloons
         && !opts.output_page_refs
         && !doc.settings.mirror_margins
-        && doc.footnote_separators.is_empty()
-        && sect.columns.count <= 1
-        && sect.line_numbers.is_none()
-        && sect.valign == PageVAlign::Top
-        && !sect.text_direction.is_turned()
-        && sect.balance_columns != Some(true)
+        && !sections.is_empty()
+        && sections.iter().all(|(_, sect)| {
+            sect.columns.count <= 1
+                && sect.line_numbers.is_none()
+                && sect.valign == PageVAlign::Top
+                && !sect.text_direction.is_turned()
+                && sect.balance_columns != Some(true)
+        })
 }

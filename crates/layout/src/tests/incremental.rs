@@ -121,6 +121,57 @@ fn typing_in_the_middle_resumes_every_time() {
     }
 }
 
+/// A document with sections: the body is cut at paragraphs 45 and 95, the first break starting a
+/// new page with other margins, the second continuing on the same page.
+fn sectioned() -> Document {
+    let mut doc = document();
+    for (block, start, left) in [(45, SectionStart::NextPage, 72.0), (95, SectionStart::Continuous, 108.0)] {
+        if let Some(Block::Para(p)) = doc.body.get_mut(block).map(Arc::make_mut) {
+            let mut sect = SectionProps { start, margin_left: left, ..Default::default() };
+            sect.start = start;
+            p.section = Some(Box::new(sect));
+            p.touch();
+        }
+    }
+    doc.last_section.start = SectionStart::NextPage;
+    doc.last_section.margin_left = 90.0;
+    doc
+}
+
+/// A document with a footnote in every fifth paragraph.
+fn footnoted() -> Document {
+    let mut doc = document();
+    for block in (2..doc.body.len()).step_by(5).rev() {
+        let note = Paragraph::with_text(&format!("Note for paragraph {block}, with a few words."), Default::default());
+        let id = doc.add_part(wordcraft_doc::PartKind::Footnote, vec![para_block(note)]);
+        let at = wordcraft_doc::Pos::body(block, 9);
+        let object = wordcraft_doc::para::InlineObject::NoteRef { kind: wordcraft_doc::para::NoteKind::Footnote, id, custom: String::new() };
+        doc.insert_object(&at, object, &Default::default()).unwrap();
+    }
+    doc
+}
+
+/// Edits in each section of a document, and in a document with footnotes, lay out as a fresh
+/// layout does, and are taken up from a checkpoint (and caught up) where the document allows.
+#[test]
+fn sections_and_footnotes_resume_too() {
+    for (what, mut doc) in [("sections", sectioned()), ("footnotes", footnoted())] {
+        let mut warm = LayoutCache::new();
+        check(&doc, &mut warm, what);
+        if what == "sections" {
+            let l = layout(&doc, &mut warm, &LayoutOptions::default());
+            assert!(l.pages.iter().any(|p| p.section == 2), "the fixture has three sections");
+        }
+        let (resumes, splices) = (warm.resumes, warm.splices);
+        for (i, block) in [60, 61, 110, 111, 30, 120, 121, 75, 76].into_iter().enumerate() {
+            edit_text(&mut doc, block, &format!("typed {i} in block {block}"));
+            check(&doc, &mut warm, &format!("{what}: an edit in block {block}"));
+        }
+        assert!(warm.resumes - resumes >= 5, "{what}: most edits resume ({} of 9)", warm.resumes - resumes);
+        assert!(warm.splices > splices, "{what}: some catch up with the last pass");
+    }
+}
+
 /// Every field of the page builder and of the layout context. Resuming a pass in the middle has to
 /// restore each one that changes from block to block, or know that it doesn't. Adding a field
 /// breaks this build: decide there, and in the checkpoint, which kind it is.
