@@ -28,6 +28,29 @@ fn autoformat(s: &mut Session, text: &str) -> Option<String> {
     smart_quote_in(lang.as_deref(), nested_open, before.chars().next_back(), c).map(String::from)
 }
 
+/// Catalan's geminated l: typing `l.l` inside a word (`intel.ligent`) makes `l·l`. The full stop
+/// before the caret is selected, so the one typed key replaces it with the middle dot and goes in;
+/// returns that replacement text, or `None` when the rule does not apply.
+fn catalan_middle_dot(s: &mut Session, text: &str) -> Option<String> {
+    let c = text.chars().next().filter(|c| matches!(c, 'l' | 'L') && text.len() == 1)?;
+    if !s.prefs.autocorrect.enabled || !s.sel.is_collapsed() {
+        return None;
+    }
+    let f = s.sel.focus.clone();
+    let before = s.doc.para_at(&f)?.text.get(..f.off)?;
+    let mut back = before.chars().rev();
+    let (dot, first, letter) = (back.next()?, back.next()?, back.next()?);
+    if dot != '.' || first != c || !letter.is_alphabetic() {
+        return None;
+    }
+    let lang = s.pending.as_ref().and_then(|p| p.lang.clone()).or_else(|| lang_at(&s.doc, &f)).or_else(|| s.editing_lang.clone())?;
+    if !lang.to_ascii_lowercase().starts_with("ca") {
+        return None;
+    }
+    s.sel = Selection { anchor: Pos { off: f.off - 1, ..f.clone() }, focus: f };
+    Some(format!("\u{00B7}{c}"))
+}
+
 /// The language of the text at `at`: that of the character before it (the one after it at a
 /// paragraph's start), resolved through the run, the paragraph style and the document defaults.
 pub(crate) fn lang_at(doc: &wordcraft_doc::Document, at: &Pos) -> Option<String> {
@@ -171,7 +194,10 @@ pub(super) fn insert(s: &mut Session, v: &Value) -> CmdResult {
         return insert_paragraphs(s, text);
     }
     let overtyped = typing_options(s, text);
-    let smart_quote = if raw { None } else { autoformat(s, text) };
+    let mut smart_quote = if raw { None } else { autoformat(s, text) };
+    if !raw && !overtyped && smart_quote.is_none() {
+        smart_quote = catalan_middle_dot(s, text);
+    }
     let was_collapsed = s.sel.is_collapsed();
     let effect = type_with_overtype_caret(s, smart_quote.as_deref().unwrap_or(text), overtyped)?;
     let mut outcome = crate::ImeEditOutcome {
