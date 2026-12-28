@@ -250,12 +250,12 @@ fn lay_header_box<T>(
 /// Header tables can displace a non-overlapping body table. Page-positioned drawings keep
 /// their own wrapping rules, so only table areas are retained from the header layout.
 pub(crate) fn header_table_areas(ctx: &mut Ctx, pb: &PageBuilder) -> Vec<Rect> {
-    if pb.web || ctx.opts.view == ViewMode::Read {
+    if pb.st.web || ctx.opts.view == ViewMode::Read {
         return Vec::new();
     }
-    let Some(page) = pb.pages.last() else { return Vec::new() };
+    let Some(page) = pb.st.pages.last() else { return Vec::new() };
     let hf = Arc::clone(&ctx.hf);
-    let first = begins_section(&hf.sections, pb.pages.iter().rev().nth(1), page);
+    let first = begins_section(&hf.sections, pb.st.pages.iter().rev().nth(1), page);
     let key = (page.section, page.number, first);
     if let Some(areas) = ctx.header_tables.get(&key) {
         return areas.clone();

@@ -119,9 +119,9 @@ fn the_state_a_pass_carries_is_listed() {
             alphas: _,
             header_repeats: _,
         } = c;
-        let crate::page::PageBuilder {
+        let crate::page::PageBuilder { sect: _, early: _, st } = b;
+        let crate::page::PbState {
             pages: _,
-            sect: _,
             page_format: _,
             sect_idx: _,
             col: _,
@@ -161,13 +161,12 @@ fn the_state_a_pass_carries_is_listed() {
             beneath: _,
             foot_top: _,
             leading_floor: _,
-            early: _,
             seeded: _,
             framed: _,
             settle: _,
             column_lines: _,
             frame_column: _,
             frame_above: _,
-        } = b;
+        } = st;
     };
 }
