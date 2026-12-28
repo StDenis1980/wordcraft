@@ -349,7 +349,8 @@ impl<'a> Builder<'a> {
         // Tinta Office: a symbol the run's font lacks (□ in Noto Sans) is drawn from a fallback
         // face, but Word keeps the line as tall as the run's own font (doc 08 of the comparison
         // corpus: a list of "□ A: …" lines at Noto Sans's 13.57 pt, not the fallback's 13.95).
-        let (a, d) = if own_line && face_override.is_some() {
+        // A font with a line of its own (a symbol or check box font, above) keeps that line.
+        let (a, d) = if own_line && face_override.is_some() && font_line.is_none() {
             let (ra, rd) = wordcraft_fonts::word::line_metrics(&r.face);
             let to_face = face.upem / r.face.upem.max(1.0);
             (ra * to_face, rd * to_face)
