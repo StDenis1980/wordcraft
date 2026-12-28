@@ -8,6 +8,7 @@ use super::{
 use craft::platform::clock::monotonic_ms;
 use craft::theme::ComponentSet;
 use craft::ui::runtime::commands::CommandInput;
+use craft::ui::runtime::cursor::WindowsTextCursor;
 use craft::ui::runtime::env::{AltCodePages, ResolvedRoot, RootEnv, WheelSpeed};
 use craft::ui::runtime::frame::{FrameInput, FrameOutput};
 use craft::ui::runtime::windows::WindowHost;
@@ -256,6 +257,8 @@ impl WordApp {
             env = env.library_theme(def);
             env.sizes = crate::tinta_theme::app_sizes();
         }
+        // Windows can show its own I-beam white over a light field (#7757, #8983); other platforms ignore this.
+        env.values.set(WindowsTextCursor::Painted);
         env
     }
 
@@ -301,7 +304,6 @@ impl WordApp {
             // run inside its folders, as that pass did.
             let roots = self.pass_roots.take();
             wordcraft_engine::file_access::confine(roots.as_ref(), || self.run_fired(&ctx, &out));
-            self.canvas.take_focus_after_pass(&ctx);
             self.native_scale = theme::usable_scale(ctx.native_pixels_per_point().unwrap_or(1.0));
             if let Some(native) = ctx.native_pixels_per_point()
                 && let Some(old) = self.legacy_interface_size.take()
@@ -336,6 +338,7 @@ impl WordApp {
         if self.ui.start_screen {
             self.ui.backstage = true;
             self.ui.backstage_page = "home".into();
+            self.backstage_state.focus_on_launch = true;
             self.no_document = Some(self.session.document_id());
             self.session.release_untitled_name();
         }
@@ -512,6 +515,7 @@ impl WordApp {
         let moved = |app: &WordApp| app.windows.shown() != window;
         let t0 = monotonic_ms();
         let ctx = ui.ctx().clone();
+        self.canvas.take_focus_after_pass(&ctx);
         self.escape_free = self.dialog_host.is_empty()
             && !self.ui.backstage
             && !self.keytips_active

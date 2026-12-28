@@ -131,7 +131,7 @@ modules:
         dest: craft-i18n
       - type: git
         url: https://github.com/storytold/craft-fonts
-        commit: b076417b5880bd4154bd22f00695b1d28c6bea83
+        commit: c1db6d1a8ed772191241c3d185e2104be84d8691
         dest: craft-fonts
       # The spelling dictionaries (packaging/dictionaries/sources.tsv), as fetch.sh's cache
       # (named by SHA-256), which install-share copies into share/<app>/dictionaries.
