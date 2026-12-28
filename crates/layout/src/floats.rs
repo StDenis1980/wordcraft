@@ -445,18 +445,18 @@ pub(crate) fn anchor_floats(
     force: &[usize],
 ) -> (HashMap<usize, AnchoredFloat>, Arc<ParaLayout>, Vec<para::Exclusion>, Vec<usize>) {
     let FloatAnchor { p, block, y0, place, .. } = anchor;
-    ctx.fields.page = pb.number;
+    ctx.fields.page = pb.st.number;
     // Each layout of it here counts its automatic equation numbers from the same place.
     let eq0 = ctx.eq_count;
     let (rects, pl, rel) = anchor_floats_but(ctx, pb, anchor, force);
-    if !place || pb.web || p.objects.is_empty() {
+    if !place || pb.st.web || p.objects.is_empty() {
         return (rects, pl, rel, force.to_vec());
     }
     // Not those left out, nor those the page started with (#2048 settled them here).
-    let page = pb.pages.len().saturating_sub(1);
+    let page = pb.st.pages.len().saturating_sub(1);
     let seeded: Vec<usize> =
-        pb.early.get(&page).map(|v| v.iter().take(pb.seeded).filter(|(b, ..)| *b == block).map(|(_, k, _)| *k).collect()).unwrap_or_default();
-    let (bottom, more, col_top) = (pb.bottom, pb.cols.len().saturating_sub(pb.col + 1), pb.top);
+        pb.early.get(&page).map(|v| v.iter().take(pb.st.seeded).filter(|(b, ..)| *b == block).map(|(_, k, _)| *k).collect()).unwrap_or_default();
+    let (bottom, more, col_top) = (pb.st.bottom, pb.st.cols.len().saturating_sub(pb.st.col + 1), pb.st.top);
     let fit = |pl: &ParaLayout| fitting(pl, 0, y0 + pl.lines.first().map_or(0.0, |l| l.top.max(0.0)), bottom, (more, col_top));
     let left_out = left_out_objects(ctx.doc, p, None, ctx.opts.show_hidden, ctx.hide_deleted);
     let mut late: Vec<usize> =
@@ -522,16 +522,16 @@ pub(crate) fn fitting(pl: &ParaLayout, l0: usize, top: f32, bottom: f32, (mut mo
 pub(crate) fn place_late(ctx: &mut Ctx, pb: &mut PageBuilder, p: &Paragraph, oi: usize, top: f32, late: &mut LateFloats) {
     let Some(o) = p.objects.get(oi) else { return };
     let Some((w, h, float)) = floating(o) else { return };
-    let frame = PageFrame { sect: pb.sect, margin_area: None, origin: (0.0, 0.0), number: pb.number, mirror: ctx.mirror };
+    let frame = PageFrame { sect: pb.sect, margin_area: None, origin: (0.0, 0.0), number: pb.st.number, mirror: ctx.mirror };
     let (w, h) = drawn_size(ctx, Some(&frame), o, w, h, float);
     let rect = float_rect(Some(frame), (pb.col_x(), pb.col_w()), top, w, h, float);
     let outline = ctx.wrap_outline(o, (rect.w, rect.h));
     let area = wrap_area(rect, &drawing_wrap(ctx.doc, float), outline.as_deref().map(Vec::as_slice)).map(|a| {
         let bounds = a.0;
-        pb.excl.push(a);
+        pb.st.excl.push(a);
         bounds
     });
-    late.placed.insert(oi, Some(LatePlace { rect, top, spot: (pb.pages.len(), pb.col), drawn: false, area }));
+    late.placed.insert(oi, Some(LatePlace { rect, top, spot: (pb.st.pages.len(), pb.st.col), drawn: false, area }));
 }
 
 /// The line of `pl` each object of `p` goes with (by object index; None if it isn't laid out):
@@ -586,20 +586,20 @@ fn anchor_floats_but(
     late: &[usize],
 ) -> (HashMap<usize, AnchoredFloat>, Arc<ParaLayout>, Vec<para::Exclusion>) {
     let FloatAnchor { p, block, y0, before, excl_mark, label, place } = anchor;
-    ctx.fields.page = pb.number;
-    ctx.fields.page_format = pb.page_format;
+    ctx.fields.page = pb.st.number;
+    ctx.fields.page_format = pb.st.page_format;
     let (col_x, width) = (pb.col_x(), pb.col_w());
     let mut rects = HashMap::new();
     let mut areas = HashMap::new();
-    if !pb.web && place {
+    if !pb.st.web && place {
         // (A mark from a page before may be short of the areas this page started with.)
-        pb.excl.truncate(excl_mark.max(pb.seeded));
-        let page = pb.pages.len().saturating_sub(1);
+        pb.st.excl.truncate(excl_mark.max(pb.st.seeded));
+        let page = pb.st.pages.len().saturating_sub(1);
         let early = pb.early.get(&page);
         // The paragraph's top, and whether text was placed before it on the page.
         let top = y0 - before;
-        let text_before = top > pb.top + 0.5 || pb.col > 0;
-        let frame = PageFrame { sect: pb.sect, margin_area: None, origin: (0.0, 0.0), number: pb.number, mirror: ctx.mirror };
+        let text_before = top > pb.st.top + 0.5 || pb.st.col > 0;
+        let frame = PageFrame { sect: pb.sect, margin_area: None, origin: (0.0, 0.0), number: pb.st.number, mirror: ctx.mirror };
         // An object left out of the layout (hidden, or deleted in the final text) is not placed, so
         // it takes no room either.
         let left_out = left_out_objects(ctx.doc, p, None, ctx.opts.show_hidden, ctx.hide_deleted);
@@ -619,7 +619,7 @@ fn anchor_floats_but(
             let outline = outline.as_deref().map(Vec::as_slice);
             let wrap = drawing_wrap(ctx.doc, float);
             let mut area = wrap_area(r, &wrap, outline);
-            if pb.settle && text_before {
+            if pb.st.settle && text_before {
                 let seed = early.and_then(|v| v.iter().find(|(b, k, _)| (*b, *k) == (block, oi))).map(|(_, _, a)| a);
                 (r, area) = settle_early(r, area, seed, top, |r| wrap_area(r, &wrap, outline));
             }
@@ -630,16 +630,16 @@ fn anchor_floats_but(
             ctx.floats_above.insert((block, oi), above);
             let slot = if let Some(area) = area {
                 let b = area.0.bottom();
-                let k = match early.and_then(|v| v.iter().position(|(b, k, _)| (*b, *k) == (block, oi))).filter(|k| *k < pb.seeded) {
+                let k = match early.and_then(|v| v.iter().position(|(b, k, _)| (*b, *k) == (block, oi))).filter(|k| *k < pb.st.seeded) {
                     Some(k) => {
-                        if let Some(slot) = pb.excl.get_mut(k) {
+                        if let Some(slot) = pb.st.excl.get_mut(k) {
                             *slot = area;
                         }
                         k
                     }
                     None => {
-                        let k = pb.excl.len();
-                        pb.excl.push(area);
+                        let k = pb.st.excl.len();
+                        pb.st.excl.push(area);
                         k
                     }
                 };
@@ -653,11 +653,11 @@ fn anchor_floats_but(
     let rel = rel_exclusions(&body_wraps(ctx, pb), col_x, y0, before);
     let pl = ctx.para_labelled(p, width, None, &rel, before, label.clone());
     let lead = pl.lines.first().map_or(0.0, |l| l.top.max(0.0));
-    if !pb.web && place && lead > 0.0 {
-        let page = pb.pages.len().saturating_sub(1);
+    if !pb.st.web && place && lead > 0.0 {
+        let page = pb.st.pages.len().saturating_sub(1);
         let top = y0 - before;
-        let text_before = top > pb.top + 0.5 || pb.col > 0;
-        let frame = PageFrame { sect: pb.sect, margin_area: None, origin: (0.0, 0.0), number: pb.number, mirror: ctx.mirror };
+        let text_before = top > pb.st.top + 0.5 || pb.st.col > 0;
+        let frame = PageFrame { sect: pb.sect, margin_area: None, origin: (0.0, 0.0), number: pb.st.number, mirror: ctx.mirror };
         for (oi, o) in p.objects.iter().enumerate() {
             let Some((_, _, float)) = floating(o) else { continue };
             let Some(&area) = areas.get(&oi) else { continue };
@@ -676,7 +676,7 @@ fn anchor_floats_but(
                     _ => Some(top + lead),
                 };
                 if let Some((k, _)) = area
-                    && let Some(slot) = pb.excl.get_mut(k)
+                    && let Some(slot) = pb.st.excl.get_mut(k)
                 {
                     slot.0.y += moved.y - r.y;
                     let above = (text_before && slot.0.y < top - 0.5).then(|| (page, slot.clone()));
@@ -690,7 +690,7 @@ fn anchor_floats_but(
 
 pub(crate) fn body_wraps(ctx: &mut Ctx, pb: &PageBuilder) -> Vec<WrapArea> {
     let mut areas = footer_table_wraps(ctx, pb);
-    areas.extend_from_slice(&pb.excl);
+    areas.extend_from_slice(&pb.st.excl);
     areas
 }
 

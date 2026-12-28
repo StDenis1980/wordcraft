@@ -328,27 +328,27 @@ pub(crate) const MAX_NOTE_PASSES: usize = 3;
 /// Place endnotes `ids` below the text so far: a separator (the document's own, else a short
 /// line), then each note, moving to the next column or page when one doesn't fit.
 pub(crate) fn place_endnotes(ctx: &mut Ctx, pb: &mut PageBuilder, ids: Vec<u32>, block: usize) {
-    if ids.is_empty() || pb.web {
+    if ids.is_empty() || pb.st.web {
         return;
     }
     // The document's own endnote separator, else a short line.
     let width = pb.col_w();
     if let Some((items, h)) = ctx.doc.endnote_separators.separator.as_ref().map(|b| sep_box(ctx, b, width)) {
-        let (x, y) = (pb.col_x(), pb.y);
+        let (x, y) = (pb.col_x(), pb.st.y);
         if let Some(pg) = pb.page() {
             pg.items.extend(items.into_iter().map(|mut it| {
                 it.translate(x, y);
                 it
             }));
         }
-        pb.y += h;
+        pb.st.y += h;
     } else {
-        pb.y += 12.0;
-        let (x, ry) = (pb.col_x(), pb.y);
+        pb.st.y += 12.0;
+        let (x, ry) = (pb.col_x(), pb.st.y);
         if let Some(pg) = pb.page() {
             pg.items.push(Placed::Rule { x0: x, y0: ry, x1: x + NOTE_SEP_W, y1: ry, border: Border::single(0.5) });
         }
-        pb.y += 8.0;
+        pb.st.y += 8.0;
     }
     let mut added = 0usize;
     for id in ids {
@@ -360,7 +360,7 @@ pub(crate) fn place_endnotes(ctx: &mut Ctx, pb: &mut PageBuilder, ids: Vec<u32>,
         // backstop (the rest then runs off the last page).
         let mut note = NoteBox { id, items, h, cont: false };
         loop {
-            let room = pb.bottom - pb.y;
+            let room = pb.st.bottom - pb.st.y;
             let cut = if note.h <= room + 0.01 || added >= MAX_NOTE_PAGES {
                 None
             } else {
@@ -369,7 +369,7 @@ pub(crate) fn place_endnotes(ctx: &mut Ctx, pb: &mut PageBuilder, ids: Vec<u32>,
                     Some(&c) => Some(c),
                     None if pb.at_top() => None,
                     None => {
-                        pb.advance(block, pb.top);
+                        pb.advance(block, pb.st.top);
                         added += 1;
                         continue;
                     }
@@ -382,17 +382,17 @@ pub(crate) fn place_endnotes(ctx: &mut Ctx, pb: &mut PageBuilder, ids: Vec<u32>,
                 }
                 None => (note, None),
             };
-            let (x, y) = (pb.col_x(), pb.y);
+            let (x, y) = (pb.col_x(), pb.st.y);
             if let Some(pg) = pb.page() {
                 for mut it in head.items {
                     it.translate(x, y);
                     pg.items.push(it);
                 }
             }
-            pb.y += head.h;
+            pb.st.y += head.h;
             let Some(rest) = rest else { break };
             note = rest;
-            pb.advance(block, pb.top);
+            pb.advance(block, pb.st.top);
             added += 1;
         }
     }
@@ -420,7 +420,7 @@ pub(crate) fn para_notes(doc: &Document, p: &Paragraph, pl: &ParaLayout) -> Vec<
 /// bottom of the page, like those of body paragraphs; notes that don't fit there continue on
 /// the next page (see [`PageBuilder::flush_notes`]).
 pub(crate) fn table_notes(ctx: &mut Ctx, pb: &mut PageBuilder, items: &[Placed]) {
-    if pb.web {
+    if pb.st.web {
         return;
     }
     let mut ids: Vec<u32> = Vec::new();
@@ -428,7 +428,7 @@ pub(crate) fn table_notes(ctx: &mut Ctx, pb: &mut PageBuilder, items: &[Placed])
         let Placed::Lines { story: StoryRef::Body, para, l0, l1, .. } = it else { continue };
         let (Some(a), Some(b)) = (para.lines.get(*l0), para.lines.get(l1.saturating_sub(1))) else { continue };
         for (ci, id) in &para.notes {
-            if *ci >= a.c0 && *ci < b.c1 && !ids.contains(id) && !pb.notes.iter().any(|n| n.id == *id) {
+            if *ci >= a.c0 && *ci < b.c1 && !ids.contains(id) && !pb.st.notes.iter().any(|n| n.id == *id) {
                 ids.push(*id);
             }
         }
@@ -438,7 +438,7 @@ pub(crate) fn table_notes(ctx: &mut Ctx, pb: &mut PageBuilder, items: &[Placed])
         let Some(part) = ctx.doc.parts.get(&id).filter(|p| p.kind == wordcraft_doc::PartKind::Footnote) else { continue };
         let blocks = part.blocks.clone();
         let BoxLayout { items, height: h, .. } = layout_box(ctx, BoxInput::other(StoryRef::Part(id), &blocks, pb.sect.text_width(), 0, None));
-        pb.notes.push(NoteBox { id, items, h, cont: false });
+        pb.st.notes.push(NoteBox { id, items, h, cont: false });
     }
-    pb.bottom -= pb.notes_h() - before;
+    pb.st.bottom -= pb.notes_h() - before;
 }
