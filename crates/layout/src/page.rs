@@ -150,8 +150,16 @@ pub(crate) struct ColumnLines {
 impl PbState {
     /// The state as it is when the body has `by` more top-level blocks (or fewer) in front of its block.
     pub(crate) fn shift_blocks(&mut self, by: isize) {
+        let moved = |b: usize| (b as isize + by).max(0) as usize;
         if let Some(c) = &mut self.column_lines {
-            c.first_block = (c.first_block as isize + by).max(0) as usize;
+            c.first_block = moved(c.first_block);
+        }
+        // The text frame just placed, and the paragraph that goes on from the last line.
+        if let Some((block, ..)) = &mut self.frame_above {
+            *block = moved(*block);
+        }
+        if let Some(j) = &mut self.joint {
+            j.next = moved(j.next);
         }
     }
 }
