@@ -121,6 +121,57 @@ fn typing_in_the_middle_resumes_every_time() {
     }
 }
 
+/// A document with sections: the body is cut at paragraphs 45 and 95, the first break starting a
+/// new page with other margins, the second continuing on the same page.
+fn sectioned() -> Document {
+    let mut doc = document();
+    for (block, start, left) in [(45, SectionStart::NextPage, 72.0), (95, SectionStart::Continuous, 108.0)] {
+        if let Some(Block::Para(p)) = doc.body.get_mut(block).map(Arc::make_mut) {
+            let mut sect = SectionProps { start, margin_left: left, ..Default::default() };
+            sect.start = start;
+            p.section = Some(Box::new(sect));
+            p.touch();
+        }
+    }
+    doc.last_section.start = SectionStart::NextPage;
+    doc.last_section.margin_left = 90.0;
+    doc
+}
+
+/// A document with a footnote in every fifth paragraph.
+fn footnoted() -> Document {
+    let mut doc = document();
+    for block in (2..doc.body.len()).step_by(5).rev() {
+        let note = Paragraph::with_text(&format!("Note for paragraph {block}, with a few words."), Default::default());
+        let id = doc.add_part(wordcraft_doc::PartKind::Footnote, vec![para_block(note)]);
+        let at = wordcraft_doc::Pos::body(block, 9);
+        let object = wordcraft_doc::para::InlineObject::NoteRef { kind: wordcraft_doc::para::NoteKind::Footnote, id, custom: String::new() };
+        doc.insert_object(&at, object, &Default::default()).unwrap();
+    }
+    doc
+}
+
+/// Edits in each section of a document, and in a document with footnotes, lay out as a fresh
+/// layout does, and are taken up from a checkpoint (and caught up) where the document allows.
+#[test]
+fn sections_and_footnotes_resume_too() {
+    for (what, mut doc) in [("sections", sectioned()), ("footnotes", footnoted())] {
+        let mut warm = LayoutCache::new();
+        check(&doc, &mut warm, what);
+        if what == "sections" {
+            let l = layout(&doc, &mut warm, &LayoutOptions::default());
+            assert!(l.pages.iter().any(|p| p.section == 2), "the fixture has three sections");
+        }
+        let (resumes, splices) = (warm.resumes, warm.splices);
+        for (i, block) in [60, 61, 110, 111, 30, 120, 121, 75, 76].into_iter().enumerate() {
+            edit_text(&mut doc, block, &format!("typed {i} in block {block}"));
+            check(&doc, &mut warm, &format!("{what}: an edit in block {block}"));
+        }
+        assert!(warm.resumes - resumes >= 5, "{what}: most edits resume ({} of 9)", warm.resumes - resumes);
+        assert!(warm.splices > splices, "{what}: some catch up with the last pass");
+    }
+}
+
 /// A table of contents and cross references after the edit: their page numbers come from where the
 /// bookmarks fall, so an edit that moves the bookmark to another page has to change them although
 /// the blocks that show them did not change. A footer's reference counts too.
@@ -128,7 +179,12 @@ fn typing_in_the_middle_resumes_every_time() {
 fn page_references_in_the_unchanged_tail_follow_a_shift_of_pages() {
     let field =
         |instr: &str| InlineObject::Field { instr: instr.into(), result: "9".into(), locked: false, dirty: false, code: false, form: String::new() };
-    let mut doc = document();
+    for (what, base) in [("plain", document()), ("sections", sectioned()), ("footnotes", footnoted())] {
+        page_references_follow(what, base, &field);
+    }
+}
+
+fn page_references_follow(what: &str, mut doc: Document, field: &dyn Fn(&str) -> InlineObject) {
     // Bookmarked heading in the middle; references before it, right after it and at the very end.
     doc.para_mut(StoryRef::Body, &Path::top(60))
         .unwrap()
@@ -147,7 +203,7 @@ fn page_references_in_the_unchanged_tail_follow_a_shift_of_pages() {
         let mut warm = LayoutCache::new();
         let kept = |doc: &Document, warm: &mut LayoutCache| shown(&layout(doc, warm, &opts));
         let fresh = |doc: &Document| shown(&layout(doc, &mut LayoutCache::new(), &opts));
-        assert!(kept(&doc, &mut warm) == fresh(&doc), "{name}: the start");
+        assert!(kept(&doc, &mut warm) == fresh(&doc), "{what} {name}: the start");
         let mut seen = std::collections::HashSet::new();
         // Many lines more before the bookmark push it to a later page; then fewer; a few
         // characters typed in the paragraph between the references and the end.
@@ -156,12 +212,12 @@ fn page_references_in_the_unchanged_tail_follow_a_shift_of_pages() {
         {
             edit_text(&mut doc, block, &text);
             let last = fresh(&doc);
-            assert!(kept(&doc, &mut warm) == last, "{name}: block {block} set to {} characters", text.len());
+            assert!(kept(&doc, &mut warm) == last, "{what} {name}: block {block} set to {} characters", text.len());
             seen.insert(last.clone());
         }
-        assert!(seen.len() >= 3, "{name}: the edits change what is shown");
+        assert!(seen.len() >= 3, "{what} {name}: the edits change what is shown");
         // Output fills in the references after the body is placed, so it lays out in full.
-        assert_eq!(warm.resumes > 0, !opts.output_page_refs, "{name}: resumes {}", warm.resumes);
+        assert_eq!(warm.resumes > 0, !opts.output_page_refs, "{what} {name}: resumes {}", warm.resumes);
     }
 }
 
