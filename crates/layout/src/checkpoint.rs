@@ -15,7 +15,7 @@ use wordcraft_doc::{Blocks, Settings};
 /// The page builder without its pages, the walk state `Snap` keeps (and what it doesn't: the
 /// look-ahead of a keep-with-next chain and the paragraph joined to the line above), and the page
 /// being filled, in front of body block `block`.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct Checkpoint {
     pub(crate) block: usize,
     st: PbState,
@@ -42,6 +42,22 @@ impl Checkpoint {
     /// How many pages the builder had.
     pub(crate) fn pages(&self) -> usize {
         self.pages
+    }
+
+    /// The checkpoint as it is when the body has `by` more top-level blocks (or fewer) in front of it.
+    pub(crate) fn shift_blocks(&mut self, by: isize) {
+        let moved = |b: usize| (b as isize + by).max(0) as usize;
+        self.block = moved(self.block);
+        self.st.shift_blocks(by);
+        if let Some(p) = &mut self.last_page {
+            p.shift_blocks(by);
+        }
+        if let Some((b, _)) = &mut self.chain_start {
+            *b = moved(*b);
+        }
+        if let Some((b, ..)) = &mut self.chain_table {
+            *b = moved(*b);
+        }
     }
 
     pub(crate) fn take(pb: &mut PageBuilder, ctx: &Ctx, block: usize) -> Self {
@@ -85,7 +101,16 @@ impl Checkpoint {
         ctx.chain_start = self.chain_start;
         ctx.chain_table = self.chain_table;
         ctx.joined = self.joined;
-        OldTail { checkpoints: later, from: n, pages: tail_pages, behind: tail_behind, front: tail_front, end: last.end_st, same_from: usize::MAX }
+        OldTail {
+            checkpoints: later,
+            from: n,
+            pages: tail_pages,
+            behind: tail_behind,
+            front: tail_front,
+            end: last.end_st,
+            same_from: usize::MAX,
+            delta: 0,
+        }
     }
 }
 
@@ -112,6 +137,9 @@ pub(crate) struct OldTail {
     end: PbState,
     /// The first block from which on the body is the same blocks as it was.
     pub(crate) same_from: usize,
+    /// How many more blocks the body has than it had: a block of the tail is at its old place
+    /// plus this.
+    pub(crate) delta: isize,
 }
 
 impl OldTail {
@@ -121,8 +149,11 @@ impl OldTail {
         if at.block < self.same_from {
             return None;
         }
-        let i = self.checkpoints.iter().position(|c| c.block == at.block)?;
-        (format!("{:?}", self.checkpoints[i]) == format!("{at:?}")).then_some(i)
+        let old = isize::try_from(at.block).ok()?.checked_sub(self.delta)?;
+        let i = self.checkpoints.iter().position(|c| c.block as isize == old)?;
+        let mut was = self.checkpoints[i].clone();
+        was.shift_blocks(self.delta);
+        (format!("{was:?}") == format!("{at:?}")).then_some(i)
     }
 
     /// Take over the rest of the last pass: its pages from the one `at` (the checkpoint that
@@ -135,12 +166,19 @@ impl OldTail {
         pages.truncate(n);
         behind.truncate(n);
         front.truncate(n);
-        pages.extend(self.pages.drain(k..));
+        let mut tail: Vec<Page> = self.pages.drain(k..).collect();
+        tail.iter_mut().for_each(|p| p.shift_blocks(self.delta));
+        pages.extend(tail);
         behind.extend(self.behind.drain(k..));
         front.extend(self.front.drain(k..));
         pb.st = self.end.clone();
+        pb.st.shift_blocks(self.delta);
         (pb.st.pages, pb.st.behind, pb.st.front) = (pages, behind, front);
-        recorded.extend(self.checkpoints.drain(i + 1..));
+        let delta = self.delta;
+        recorded.extend(self.checkpoints.drain(i + 1..).map(|mut c| {
+            c.shift_blocks(delta);
+            c
+        }));
         true
     }
 }
@@ -175,6 +213,8 @@ const BACK: usize = 1;
 impl LastPass {
     /// Whether what this pass depended on besides the body's blocks is as it is now.
     pub(crate) fn matches(&self, doc: &Document, (env, notes_hash): (u64, u64), rewrap: bool, sections: &[(usize, &SectionProps)]) -> bool {
+        // A section ends at the same block, or where it is now when blocks came or went before it.
+        let delta = doc.body.len() as isize - self.body.len() as isize;
         self.env == env
             && self.notes_hash == notes_hash
             && self.rewrap == rewrap
@@ -182,16 +222,21 @@ impl LastPass {
             && *self.author.0 == *doc.core.title
             && *self.author.1 == *doc.core.creator
             && self.sections.len() == sections.len()
-            && self.sections.iter().zip(sections).all(|(a, b)| a.0 == b.0 && a.1 == *b.1)
+            && self.sections.iter().zip(sections).all(|(a, b)| (a.0 == b.0 || b.0 as isize - a.0 as isize == delta) && a.1 == *b.1)
     }
 
-    /// The first block from which on the body is the same blocks as the last pass had, when it
-    /// has as many.
-    pub(crate) fn same_from(&self, doc: &Document) -> usize {
-        if self.body.len() != doc.body.len() {
-            return usize::MAX;
+    /// The first block from which on the body is the same blocks as the last pass had (as the
+    /// last pass had them, moved by the second number: blocks added or removed in the middle).
+    pub(crate) fn tail(&self, doc: &Document) -> (usize, isize) {
+        let (old, new) = (&self.body, &doc.body);
+        let delta = new.len() as isize - old.len() as isize;
+        let same_front = old.iter().zip(new.iter()).take_while(|(a, b)| Arc::ptr_eq(a, b)).count();
+        if same_front == old.len() && same_front == new.len() {
+            return (0, 0);
         }
-        self.body.iter().zip(doc.body.iter()).rposition(|(a, b)| !Arc::ptr_eq(a, b)).map_or(0, |i| i + 1)
+        let room = old.len().min(new.len()) - same_front;
+        let same_back = old.iter().rev().zip(new.iter().rev()).take(room).take_while(|(a, b)| Arc::ptr_eq(a, b)).count();
+        (new.len() - same_back, delta)
     }
 
     /// The checkpoint to take up the pass from: the last one in front of the first changed block

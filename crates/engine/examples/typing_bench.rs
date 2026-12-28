@@ -1,7 +1,8 @@
 //! Typing timing: opens a document, types at the middle of it, and prints the layout time of
 //! each keystroke (the pagination every edit pays for).
 //!
-//! `cargo run --release -p wordcraft-engine --example typing_bench -- doc.docx [keys]`
+//! `cargo run --release -p wordcraft-engine --example typing_bench -- doc.docx [keys] [enter]`
+//! With `enter`, every other key is Enter: blocks are added in the middle of the document.
 
 use serde_json::json;
 use wordcraft_engine::Session;
@@ -17,8 +18,13 @@ fn main() -> Result<(), String> {
     let block = (mid..s.doc.body.len()).chain((0..mid).rev()).find(|&i| s.doc.body.get(i).and_then(|b| b.as_para()).is_some()).unwrap_or(mid);
     s.run("caret.set", &json!({"pos": {"story": "body", "path": [block], "off": 0}})).map_err(|e| e.to_string())?;
     let mut ms = Vec::with_capacity(keys);
-    for _ in 0..keys {
-        s.run("text.insert", &json!({"text": "a"})).map_err(|e| e.to_string())?;
+    let enter = args.get(2).is_some_and(|a| a == "enter");
+    for i in 0..keys {
+        if enter && i % 2 == 1 {
+            s.run("text.newParagraph", &json!({})).map_err(|e| e.to_string())?;
+        } else {
+            s.run("text.insert", &json!({"text": "a"})).map_err(|e| e.to_string())?;
+        }
         ms.push(s.layout().ms);
     }
     ms.sort_by(f64::total_cmp);
