@@ -39,6 +39,7 @@ mod replace_paragraph_text;
 mod revision_checks;
 mod similar;
 mod table_sort;
+mod toc_title;
 mod typing;
 mod unbold_pasted;
 mod wordart;
