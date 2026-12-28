@@ -3,7 +3,7 @@
 //! sends). Both show only in builds that can send reports: the desktop app sets
 //! [`crate::Services::error_reports_dir`] then.
 
-use egui::{RichText, Ui};
+use egui::Ui;
 use serde_json::json;
 
 use crate::WordApp;
@@ -35,24 +35,23 @@ pub(crate) fn first_start(app: &mut WordApp, ctx: &egui::Context) {
     if !available(app) || app.session.prefs.tinta_reports.consent.is_some() {
         return;
     }
-    egui::Modal::new(egui::Id::unique("tinta.errorReports")).show(ctx, |ui| {
-        ui.set_max_width(460.0);
-        ui.label(RichText::new(tl!(TITLE)).strong().size(17.0));
-        ui.add_space(8.0);
-        ui.label(tl!(WHAT));
-        ui.add_space(6.0);
-        ui.label(RichText::new(tl!(RIGHTS)).small().weak());
-        ui.add_space(12.0);
-        ui.horizontal(|ui| {
-            if ui.button(tl!(YES)).clicked() {
-                set(app, json!({"value": true}));
-            }
-            if ui.button(tl!(NO)).clicked() {
-                set(app, json!({"value": false}));
-            }
-        });
-    });
+    let card = crate::tinta_consent_card::Card {
+        lang: crate::i18n::current().code(),
+        app: "Tinta Texto",
+        accent: ACCENT[usize::from(ctx.global_style().visuals.dark_mode)],
+        title: tl!(TITLE),
+        yes: tl!(YES),
+        no: tl!(NO),
+        rights: tl!(RIGHTS),
+        log: true,
+    };
+    if let Some(answer) = crate::tinta_consent_card::ask(ctx, &card) {
+        set(app, json!({"value": answer}));
+    }
 }
+
+/// The app's colour (its icon's), light and dark.
+const ACCENT: [egui::Color32; 2] = [egui::Color32::from_rgb(0x2D, 0x4B, 0xA0), egui::Color32::from_rgb(0x8F, 0xA5, 0xE8)];
 
 /// The section in File › Options › General. The page lays its rows out twice a frame (measure,
 /// then paint), so everything here is a framework widget: plain egui widgets would clash with
