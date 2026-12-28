@@ -804,7 +804,13 @@ impl StyleSheet {
             name: "TOC Heading".into(),
             based_on: Some("Heading1".into()),
             next: Some("Normal".into()),
-            para: ParaProps { outline_level: Some(9), space_before: Some(12.0), ..para() },
+            // The title is no heading of the list the headings are numbered by.
+            para: ParaProps {
+                outline_level: Some(9),
+                space_before: Some(12.0),
+                numbering: Some(crate::props::NumRef { num: 0, level: 0 }),
+                ..para()
+            },
             priority: Some(39),
             ..p_style()
         });
