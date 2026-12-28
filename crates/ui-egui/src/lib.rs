@@ -80,6 +80,7 @@ pub mod table_mouse;
 pub mod table_pen;
 pub mod table_resize;
 pub mod theme;
+mod tinta_consent_card;
 pub mod tinta_feedback;
 mod tinta_fonts_ui;
 mod tinta_reports_ui;
