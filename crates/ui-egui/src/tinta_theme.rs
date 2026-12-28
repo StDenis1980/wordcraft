@@ -71,7 +71,12 @@ pub fn tinta_def() -> Option<Arc<ThemeDef>> {
         });
         for pins in [&mut def.pins.light, &mut def.pins.dark] {
             pins.colors.insert(ColorToken::LineOutline, Rgba::rgb(0, 0, 0).with_alpha(0));
-            pins.colors.insert(ColorToken::LineBorder, Rgba::rgb(0, 0, 0).with_alpha(0));
+        }
+        // The default theme pins the group and card edge for this app too, and that applies over the theme's own pins.
+        for pins in std::iter::once(&mut def.pins).chain(def.apps.values_mut().map(|app| &mut app.pins)) {
+            for set in [&mut pins.light, &mut pins.dark] {
+                set.colors.insert(ColorToken::LineBorder, Rgba::rgb(0, 0, 0).with_alpha(0));
+            }
         }
         Some(Arc::new(def))
     })
