@@ -15,6 +15,7 @@ use wordcraft_doc::{Blocks, Settings};
 /// The page builder without its pages, the walk state `Snap` keeps (and what it doesn't: the
 /// look-ahead of a keep-with-next chain and the paragraph joined to the line above), and the page
 /// being filled, in front of body block `block`.
+#[derive(Debug)]
 pub(crate) struct Checkpoint {
     pub(crate) block: usize,
     st: PbState,
@@ -39,16 +40,14 @@ impl Checkpoint {
     }
 
     pub(crate) fn take(pb: &mut PageBuilder, ctx: &Ctx, block: usize) -> Self {
-        // The pages stay out of the copy: it would cost the whole document per page.
-        let (pages, behind, front) = (std::mem::take(&mut pb.st.pages), std::mem::take(&mut pb.st.behind), std::mem::take(&mut pb.st.front));
-        let st = pb.st.clone();
-        let cp = Checkpoint {
+        let st = state_without_pages(pb);
+        Checkpoint {
             block,
             st,
-            pages: pages.len(),
-            last_page: pages.last().cloned(),
-            behind: behind.last().copied().unwrap_or(0),
-            front: front.last().cloned().unwrap_or_default(),
+            pages: pb.st.pages.len(),
+            last_page: pb.st.pages.last().cloned(),
+            behind: pb.st.behind.last().copied().unwrap_or(0),
+            front: pb.st.front.last().cloned().unwrap_or_default(),
             counters: ctx.counters.clone(),
             eq_count: ctx.eq_count,
             page_field: ctx.fields.page,
@@ -56,19 +55,17 @@ impl Checkpoint {
             chain_start: ctx.chain_start.clone(),
             chain_table: ctx.chain_table.clone(),
             joined: ctx.joined,
-        };
-        (pb.st.pages, pb.st.behind, pb.st.front) = (pages, behind, front);
-        cp
+        }
     }
 
     /// Put the pass back as it was in front of `block`: the pages `last` laid out before this one,
-    /// then the page as it was.
-    pub(crate) fn restore(self, last: LastPass, pb: &mut PageBuilder, ctx: &mut Ctx) {
+    /// then the page as it was. `later` are the checkpoints that followed this one in `last`.
+    /// What `last` laid out after is kept, to take up again where the new pass catches up with it.
+    pub(crate) fn restore(self, last: LastPass, later: Vec<Checkpoint>, pb: &mut PageBuilder, ctx: &mut Ctx) -> OldTail {
         let n = self.pages.saturating_sub(1);
         let (mut pages, mut behind, mut front) = (last.pages, last.behind, last.front);
-        pages.truncate(n);
-        behind.truncate(n);
-        front.truncate(n);
+        let (tail_pages, tail_behind, tail_front) =
+            (pages.split_off(n.min(pages.len())), behind.split_off(n.min(behind.len())), front.split_off(n.min(front.len())));
         if let Some(p) = self.last_page {
             pages.push(p);
             behind.push(self.behind);
@@ -83,6 +80,63 @@ impl Checkpoint {
         ctx.chain_start = self.chain_start;
         ctx.chain_table = self.chain_table;
         ctx.joined = self.joined;
+        OldTail { checkpoints: later, from: n, pages: tail_pages, behind: tail_behind, front: tail_front, end: last.end_st, same_from: usize::MAX }
+    }
+}
+
+/// The page builder's state without its pages (they would cost the whole document to copy).
+pub(crate) fn state_without_pages(pb: &mut PageBuilder) -> PbState {
+    let (pages, behind, front) = (std::mem::take(&mut pb.st.pages), std::mem::take(&mut pb.st.behind), std::mem::take(&mut pb.st.front));
+    let st = pb.st.clone();
+    (pb.st.pages, pb.st.behind, pb.st.front) = (pages, behind, front);
+    st
+}
+
+/// What the last pass laid out after the checkpoint a pass was taken up from. When the new pass
+/// reaches a checkpoint in the same state as one of these, in front of the same block, with the
+/// blocks from there on the same, the rest of the last pass is what it would lay out: it takes
+/// that over and stops.
+pub(crate) struct OldTail {
+    checkpoints: Vec<Checkpoint>,
+    /// The page the tail's pages start at.
+    from: usize,
+    pages: Vec<Page>,
+    behind: Vec<usize>,
+    front: Vec<Vec<Range<usize>>>,
+    /// The builder's state when the last pass had placed its last block.
+    end: PbState,
+    /// The first block from which on the body is the same blocks as it was.
+    pub(crate) same_from: usize,
+}
+
+impl OldTail {
+    /// Which of the tail's checkpoints `at` is the same as, if it is in front of the same block
+    /// in the same state.
+    pub(crate) fn matching(&self, at: &Checkpoint) -> Option<usize> {
+        if at.block < self.same_from {
+            return None;
+        }
+        let i = self.checkpoints.iter().position(|c| c.block == at.block)?;
+        (format!("{:?}", self.checkpoints[i]) == format!("{at:?}")).then_some(i)
+    }
+
+    /// Take over the rest of the last pass: its pages from the one `at` (the checkpoint that
+    /// matched, already in `recorded`) is on, its state at the end, and its later checkpoints.
+    pub(crate) fn splice(&mut self, i: usize, at_pages: usize, pb: &mut PageBuilder, recorded: &mut Vec<Checkpoint>) -> bool {
+        let Some(k) = at_pages.checked_sub(1).and_then(|n| n.checked_sub(self.from)).filter(|k| *k <= self.pages.len()) else { return false };
+        let n = at_pages - 1;
+        let (mut pages, mut behind, mut front) =
+            (std::mem::take(&mut pb.st.pages), std::mem::take(&mut pb.st.behind), std::mem::take(&mut pb.st.front));
+        pages.truncate(n);
+        behind.truncate(n);
+        front.truncate(n);
+        pages.extend(self.pages.drain(k..));
+        behind.extend(self.behind.drain(k..));
+        front.extend(self.front.drain(k..));
+        pb.st = self.end.clone();
+        (pb.st.pages, pb.st.behind, pb.st.front) = (pages, behind, front);
+        recorded.extend(self.checkpoints.drain(i + 1..));
+        true
     }
 }
 
@@ -105,6 +159,8 @@ pub(crate) struct LastPass {
     pub(crate) front: Vec<Vec<Range<usize>>>,
     /// Cache entries the pass used: more than this once the pass is resumed means stale ones.
     pub(crate) used: usize,
+    /// The builder's state without its pages when the last block had been placed.
+    pub(crate) end_st: PbState,
 }
 
 /// How many checkpoints earlier than the one in front of the changed block a pass starts from.
@@ -120,6 +176,15 @@ impl LastPass {
             && *self.author.1 == *doc.core.creator
             && self.sections.len() == sections.len()
             && self.sections.iter().zip(sections).all(|(a, b)| a.0 == b.0 && a.1 == *b.1)
+    }
+
+    /// The first block from which on the body is the same blocks as the last pass had, when it
+    /// has as many.
+    pub(crate) fn same_from(&self, doc: &Document) -> usize {
+        if self.body.len() != doc.body.len() {
+            return usize::MAX;
+        }
+        self.body.iter().zip(doc.body.iter()).rposition(|(a, b)| !Arc::ptr_eq(a, b)).map_or(0, |i| i + 1)
     }
 
     /// The checkpoint to take up the pass from: the last one in front of the first changed block

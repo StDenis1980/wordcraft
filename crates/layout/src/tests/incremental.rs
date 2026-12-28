@@ -95,6 +95,7 @@ fn typing_in_the_middle_resumes_every_time() {
         check(&doc, &mut warm, "a character typed");
     }
     assert_eq!(warm.resumes - resumes, 40, "every layout after the first edit resumes");
+    assert!(warm.splices >= 20, "most of them catch up with the last pass at the next page and stop: {}", warm.splices);
     // The way the editor lays out while typing: the word being typed has no spelling squiggle, and
     // the one typed in before is drawn with it again.
     let resumes = warm.resumes;

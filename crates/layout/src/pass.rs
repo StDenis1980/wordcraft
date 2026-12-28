@@ -1,7 +1,7 @@
 use std::collections::VecDeque;
 
 use super::cache::{LayoutCache, Totals, env_hash, hash_of};
-use super::checkpoint::{Checkpoint, LastPass, plain};
+use super::checkpoint::{Checkpoint, LastPass, plain, state_without_pages};
 use super::ctx::{Ctx, Pass, with_pct_base};
 use super::fields::{BOOKMARK_NOT_DEFINED, BookmarkPages};
 use super::floats::{EarlyFloats, WrapArea, early_covered, left_out_objects};
@@ -64,6 +64,7 @@ fn reset_cache(doc: &Document, cache: &mut LayoutCache, opts: &LayoutOptions) {
     }
     cache.used.clear();
     cache.checkpoints.clear();
+    cache.old_tail = None;
 }
 
 /// The walk state at the start of a pass, with the note references the body shows and the pages
@@ -502,7 +503,19 @@ fn place_section_blocks<'p>(
         // section that balances its columns, which goes back over its blocks itself).
         if !balance && ctx.cache.checkpoints.last().is_none_or(|c| c.pages() < pb.st.pages.len()) {
             let at = Checkpoint::take(pb, ctx, block);
+            let caught_up = ctx.cache.old_tail.as_ref().and_then(|old| old.matching(&at));
+            let pages = at.pages();
             ctx.cache.checkpoints.push(at);
+            // The new pass is where the last one was in front of this block, and the blocks from
+            // here on are the same: the rest is what the last pass laid out.
+            if let Some(i) = caught_up
+                && let Some(old) = ctx.cache.old_tail.as_mut()
+                && old.splice(i, pages, pb, &mut ctx.cache.checkpoints)
+            {
+                ctx.cache.splices += 1;
+                block = last + 1;
+                break;
+            }
         }
         let before = balance.then(|| (pb.st.pages.len(), Snap::take(pb, ctx)));
         pb.mark_block();
@@ -696,8 +709,9 @@ pub(crate) fn layout_pass(
     let mut resume = ctx.cache.last.take().filter(|_| plain_doc).and_then(|mut l| {
         let keeps = |b: usize| doc.body.get(b).and_then(|b| b.as_para()).is_some_and(|p| ctx.resolve_para(&p.props).keep_next);
         let at = l.matches(doc, ctx.cache.env, may_rewrap, sections).then(|| l.resume_point(doc, opts, keeps)).flatten()?;
-        let cp = l.checkpoints.drain(at..).next()?;
-        Some((cp, l))
+        let mut later: Vec<Checkpoint> = l.checkpoints.drain(at..).collect();
+        let cp = later.remove(0);
+        Some((cp, later, l))
     });
     let mut resumed_used = None;
     let mut first_tops = [0.0f32; 4];
@@ -737,16 +751,19 @@ pub(crate) fn layout_pass(
             first_tops = [tops.body, tops.first, tops.foot, tops.first_foot];
         }
         // The room the first section leaves is what its pages were laid out with.
-        let resumed = if si == 0 { resume.take().filter(|(_, l)| l.tops == first_tops) } else { None };
+        let resumed = if si == 0 { resume.take().filter(|(_, _, l)| l.tops == first_tops) } else { None };
         let resuming = resumed.is_some();
         if mode.web && si > 0 {
             // one long page
-        } else if let Some((cp, mut l)) = resumed {
+        } else if let Some((cp, later, mut l)) = resumed {
             ctx.cache.checkpoints = std::mem::take(&mut l.checkpoints);
             resumed_used = Some(l.used);
             ctx.cache.resumes += 1;
             block = cp.block;
-            cp.restore(l, &mut pb, &mut ctx);
+            let same_from = l.same_from(doc);
+            let mut old = cp.restore(l, later, &mut pb, &mut ctx);
+            old.same_from = same_from;
+            ctx.cache.old_tail = Some(old);
         } else if pb.st.pages.is_empty() || start != SectionStart::Continuous || turn != prev_turn {
             start_section_page(&mut ctx, &mut pb, &hf, &sec, (mode, block), totals);
         } else {
@@ -773,7 +790,8 @@ pub(crate) fn layout_pass(
     // their anchors, text boxes, notes.
     let record =
         plain_doc && nothing_to_reach_back && !ctx.uses_totals && ctx.floats_above.is_empty() && ctx.boxes.total() == 0 && pb.st.carry.is_empty();
-    let snapshot = record.then(|| (pb.st.pages.clone(), pb.st.behind.clone(), pb.st.front.clone()));
+    ctx.cache.old_tail = None;
+    let snapshot = record.then(|| (pb.st.pages.clone(), pb.st.behind.clone(), pb.st.front.clone(), state_without_pages(&mut pb)));
     let mut pages = finish_pages(pb, doc, sections, mode.web);
     if mode.web {
         fit_web_page(&mut pages);
@@ -803,7 +821,7 @@ pub(crate) fn layout_pass(
     } else {
         evict_unused(ctx.cache);
     }
-    if let Some((pages, behind, front)) = snapshot.filter(|_| !stale) {
+    if let Some((pages, behind, front, end_st)) = snapshot.filter(|_| !stale) {
         ctx.cache.last = Some(LastPass {
             env: ctx.cache.env,
             rewrap: may_rewrap,
@@ -818,6 +836,7 @@ pub(crate) fn layout_pass(
             behind,
             front,
             used: resumed_used.unwrap_or(ctx.cache.used.len()),
+            end_st,
         });
     }
     let mut lay = DocLayout { index: index_lines(&pages), pages, ms: 0.0, text_boxes: 0 };

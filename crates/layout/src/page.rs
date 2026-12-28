@@ -7,7 +7,7 @@ use super::{Block, Border, FloatAlign, Page, ParaLayout, Rect, SectionProps, Sto
 
 /// Where the body paragraph being placed goes across when its text frame keeps it in the flow:
 /// its left edge on an odd and on an even page, and its width (`None`: the column's).
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub(crate) struct FrameColumn {
     pub(crate) x: Option<[f32; 2]>,
     pub(crate) w: Option<f32>,
@@ -22,7 +22,7 @@ pub(crate) struct PageBuilder<'a> {
     pub(crate) st: PbState,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub(crate) struct PbState {
     pub(crate) pages: Vec<Page>,
     /// The current document section's numbering format, even when reflow uses first-section page geometry.

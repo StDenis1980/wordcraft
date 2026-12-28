@@ -882,7 +882,7 @@ fn text_sides(pl: &ParaLayout, x: f32, width: f32) -> (f32, f32) {
 }
 
 /// The shading of a paragraph without borders: its colour and the sides it is drawn with.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub(crate) struct Band {
     color: Rgb,
     left: f32,
