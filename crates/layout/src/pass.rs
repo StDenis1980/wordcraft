@@ -1,6 +1,7 @@
 use std::collections::VecDeque;
 
 use super::cache::{LayoutCache, Totals, env_hash, hash_of};
+use super::checkpoint::Checkpoint;
 use super::ctx::{Ctx, Pass, with_pct_base};
 use super::fields::{BOOKMARK_NOT_DEFINED, BookmarkPages};
 use super::floats::{EarlyFloats, WrapArea, early_covered, left_out_objects};
@@ -61,6 +62,8 @@ fn reset_cache(doc: &Document, cache: &mut LayoutCache, opts: &LayoutOptions) {
         cache.env = env;
     }
     cache.used.clear();
+    cache.checkpoints.clear();
+    cache.checkpoint_body = doc.body.to_vec();
 }
 
 /// The walk state at the start of a pass, with the note references the body shows and the pages
@@ -495,6 +498,12 @@ fn place_section_blocks<'p>(
 ) -> (usize, usize) {
     let mut from = balance.then(|| (block, Snap::take(pb, ctx)));
     while block <= last && ctx.doc.body.get(block).is_some() {
+        // A new page since the last checkpoint: a pass can be taken up again from here (not in a
+        // section that balances its columns, which goes back over its blocks itself).
+        if !balance && ctx.cache.checkpoints.last().is_none_or(|c| c.pages < pb.st.pages.len()) {
+            let at = Checkpoint::take(pb, ctx, block, pb.st.sect_idx);
+            ctx.cache.checkpoints.push(at);
+        }
         let before = balance.then(|| (pb.st.pages.len(), Snap::take(pb, ctx)));
         pb.mark_block();
         place_block(ctx, pb, outline, block, body_top);

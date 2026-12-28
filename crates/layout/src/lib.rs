@@ -55,6 +55,7 @@ pub use table::{CellBorders, autofit_widths, cell_borders, cell_margins, measure
 
 mod boxes;
 mod cache;
+mod checkpoint;
 mod ctx;
 mod floats;
 mod flow;
