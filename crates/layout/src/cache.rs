@@ -67,8 +67,12 @@ pub struct LayoutCache {
     pub(crate) checkpoints: Vec<crate::checkpoint::Checkpoint>,
     /// The last pass, when it can be taken up again.
     pub(crate) last: Option<crate::checkpoint::LastPass>,
+    /// What that pass laid out after the checkpoint this one was taken up from.
+    pub(crate) old_tail: Option<crate::checkpoint::OldTail>,
     /// Passes taken up from a checkpoint instead of laid out from the first block.
     pub resumes: u64,
+    /// Of those, passes that stopped where they caught up with the last one and took over the rest.
+    pub splices: u64,
     pub hits: u64,
     pub misses: u64,
 }

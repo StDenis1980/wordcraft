@@ -3,7 +3,7 @@
 //! pass carries from one block to the next is listed, so a field added to it is noticed.
 //! The roadmap ("Typing in very long documents") says why.
 use crate::*;
-use wordcraft_doc::{Path, StoryRef, para_block};
+use wordcraft_doc::{PartKind, Path, StoryRef, para_block};
 
 fn document() -> Document {
     let text = (1..=140)
@@ -95,6 +95,7 @@ fn typing_in_the_middle_resumes_every_time() {
         check(&doc, &mut warm, "a character typed");
     }
     assert_eq!(warm.resumes - resumes, 40, "every layout after the first edit resumes");
+    assert!(warm.splices >= 20, "most of them catch up with the last pass at the next page and stop: {}", warm.splices);
     // The way the editor lays out while typing: the word being typed has no spelling squiggle, and
     // the one typed in before is drawn with it again.
     let resumes = warm.resumes;
@@ -117,6 +118,50 @@ fn typing_in_the_middle_resumes_every_time() {
     for i in 0..5 {
         edit_text(&mut doc, last, &format!("the last paragraph, edit {i}"));
         check(&doc, &mut warm, "an edit at the end");
+    }
+}
+
+/// A table of contents and cross references after the edit: their page numbers come from where the
+/// bookmarks fall, so an edit that moves the bookmark to another page has to change them although
+/// the blocks that show them did not change. A footer's reference counts too.
+#[test]
+fn page_references_in_the_unchanged_tail_follow_a_shift_of_pages() {
+    let field =
+        |instr: &str| InlineObject::Field { instr: instr.into(), result: "9".into(), locked: false, dirty: false, code: false, form: String::new() };
+    let mut doc = document();
+    // Bookmarked heading in the middle; references before it, right after it and at the very end.
+    doc.para_mut(StoryRef::Body, &Path::top(60))
+        .unwrap()
+        .insert_object(0, InlineObject::BookmarkStart { name: "_Toc1".into() }, &Default::default())
+        .unwrap();
+    for i in [5, 61, 139] {
+        let p = doc.para_mut(StoryRef::Body, &Path::top(i)).unwrap();
+        let n = p.len();
+        p.insert_object(n, field("PAGEREF _Toc1 \\h"), &Default::default()).unwrap();
+    }
+    let mut fp = Paragraph::new();
+    fp.insert_object(0, field("PAGEREF _Toc1"), &Default::default()).unwrap();
+    doc.last_section.footers.default = Some(doc.add_part(PartKind::Footer, vec![para_block(fp)]));
+    for (name, opts) in [("on screen", LayoutOptions::default()), ("in output", LayoutOptions { output_page_refs: true, ..Default::default() })] {
+        let mut doc = doc.clone();
+        let mut warm = LayoutCache::new();
+        let kept = |doc: &Document, warm: &mut LayoutCache| shown(&layout(doc, warm, &opts));
+        let fresh = |doc: &Document| shown(&layout(doc, &mut LayoutCache::new(), &opts));
+        assert!(kept(&doc, &mut warm) == fresh(&doc), "{name}: the start");
+        let mut seen = std::collections::HashSet::new();
+        // Many lines more before the bookmark push it to a later page; then fewer; a few
+        // characters typed in the paragraph between the references and the end.
+        for (block, text) in
+            [(30, "much longer text ".repeat(120)), (30, "short".into()), (30, "much longer text ".repeat(300)), (100, "typed".into())]
+        {
+            edit_text(&mut doc, block, &text);
+            let last = fresh(&doc);
+            assert!(kept(&doc, &mut warm) == last, "{name}: block {block} set to {} characters", text.len());
+            seen.insert(last.clone());
+        }
+        assert!(seen.len() >= 3, "{name}: the edits change what is shown");
+        // Output fills in the references after the body is placed, so it lays out in full.
+        assert_eq!(warm.resumes > 0, !opts.output_page_refs, "{name}: resumes {}", warm.resumes);
     }
 }
 
