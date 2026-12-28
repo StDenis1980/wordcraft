@@ -20,6 +20,7 @@ mod float_top;
 mod footer_legacy_float;
 mod grid;
 mod header_legacy_float;
+mod incremental;
 mod inline_table_wrap;
 mod joined;
 mod keep_next_section;
