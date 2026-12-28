@@ -1,44 +1,161 @@
 //! Where a layout pass can be taken up again: the state it carried into a body block, kept in the
-//! layout cache for the next pass (the first step of laying out only what an edit changes; nothing
-//! reads these yet). One is taken in front of the first block placed on each new page.
-use super::ctx::Ctx;
+//! layout cache for the next pass, so that a pass after an edit places only the blocks from a
+//! page or two before the change on (see the roadmap, "Typing in very long documents"). One is
+//! taken in front of the first block placed on each new page. Only documents [`plain`] allows are
+//! resumed; every other pass lays everything out.
+use super::ctx::{Ctx, Joining, PageKey};
 use super::page::{PageBuilder, PbState};
+use super::{Block, Document, LayoutOptions, Page, ViewMode};
+use std::ops::Range;
+use std::sync::Arc;
 use wordcraft_doc::numbering::Counters;
+use wordcraft_doc::section::{PageVAlign, SectionProps};
+use wordcraft_doc::{Blocks, Settings};
 
-/// The page builder without its pages, and the walk state `Snap` keeps, in front of body block
-/// `block` of section `section`.
+/// The page builder without its pages, the walk state `Snap` keeps (and what it doesn't: the
+/// look-ahead of a keep-with-next chain and the paragraph joined to the line above), and the page
+/// being filled, in front of body block `block`.
 pub(crate) struct Checkpoint {
     pub(crate) block: usize,
-    pub(crate) section: usize,
-    pub(crate) st: PbState,
-    pub(crate) pages: usize,
-    pub(crate) items: usize,
-    pub(crate) behind: usize,
-    pub(crate) counters: Counters,
-    pub(crate) eq_count: u32,
-    pub(crate) page_field: u32,
-    pub(crate) boxes: usize,
-    pub(crate) header_repeats: usize,
+    st: PbState,
+    /// The pages before this one are in [`LastPass::pages`] and are done.
+    pages: usize,
+    last_page: Option<Page>,
+    behind: usize,
+    front: Vec<Range<usize>>,
+    counters: Counters,
+    eq_count: u32,
+    page_field: u32,
+    header_repeats: usize,
+    chain_start: Option<(usize, Counters)>,
+    chain_table: Option<(usize, u32, Counters, (u32, PageKey), f32)>,
+    joined: Option<Joining>,
 }
 
 impl Checkpoint {
-    pub(crate) fn take(pb: &mut PageBuilder, ctx: &Ctx, block: usize, section: usize) -> Self {
-        // The pages stay out of the copy, as in `Snap`: it would cost the whole document.
+    /// How many pages the builder had.
+    pub(crate) fn pages(&self) -> usize {
+        self.pages
+    }
+
+    pub(crate) fn take(pb: &mut PageBuilder, ctx: &Ctx, block: usize) -> Self {
+        // The pages stay out of the copy: it would cost the whole document per page.
         let (pages, behind, front) = (std::mem::take(&mut pb.st.pages), std::mem::take(&mut pb.st.behind), std::mem::take(&mut pb.st.front));
         let st = pb.st.clone();
-        (pb.st.pages, pb.st.behind, pb.st.front) = (pages, behind, front);
-        Checkpoint {
+        let cp = Checkpoint {
             block,
-            section,
             st,
-            pages: pb.st.pages.len(),
-            items: pb.st.pages.last().map_or(0, |p| p.items.len()),
-            behind: pb.st.behind.last().copied().unwrap_or(0),
+            pages: pages.len(),
+            last_page: pages.last().cloned(),
+            behind: behind.last().copied().unwrap_or(0),
+            front: front.last().cloned().unwrap_or_default(),
             counters: ctx.counters.clone(),
             eq_count: ctx.eq_count,
             page_field: ctx.fields.page,
-            boxes: ctx.boxes.total(),
             header_repeats: ctx.header_repeats,
-        }
+            chain_start: ctx.chain_start.clone(),
+            chain_table: ctx.chain_table.clone(),
+            joined: ctx.joined,
+        };
+        (pb.st.pages, pb.st.behind, pb.st.front) = (pages, behind, front);
+        cp
     }
+
+    /// Put the pass back as it was in front of `block`: the pages `last` laid out before this one,
+    /// then the page as it was.
+    pub(crate) fn restore(self, last: LastPass, pb: &mut PageBuilder, ctx: &mut Ctx) {
+        let n = self.pages.saturating_sub(1);
+        let (mut pages, mut behind, mut front) = (last.pages, last.behind, last.front);
+        pages.truncate(n);
+        behind.truncate(n);
+        front.truncate(n);
+        if let Some(p) = self.last_page {
+            pages.push(p);
+            behind.push(self.behind);
+            front.push(self.front);
+        }
+        pb.st = self.st;
+        (pb.st.pages, pb.st.behind, pb.st.front) = (pages, behind, front);
+        ctx.counters = self.counters;
+        ctx.eq_count = self.eq_count;
+        ctx.fields.page = self.page_field;
+        ctx.header_repeats = self.header_repeats;
+        ctx.chain_start = self.chain_start;
+        ctx.chain_table = self.chain_table;
+        ctx.joined = self.joined;
+    }
+}
+
+/// What the last pass laid out, as it stood when the last block was placed, and what it depended
+/// on besides the body's blocks.
+pub(crate) struct LastPass {
+    pub(crate) env: u64,
+    pub(crate) rewrap: bool,
+    pub(crate) settings: Settings,
+    pub(crate) author: (Arc<str>, Arc<str>),
+    pub(crate) sections: Vec<(usize, SectionProps)>,
+    /// The room the section left for the body: top, first page's top, bottom, first page's bottom.
+    pub(crate) tops: [f32; 4],
+    /// The paragraph the word being typed was in, by revision.
+    pub(crate) typing: Option<u64>,
+    pub(crate) body: Blocks,
+    pub(crate) checkpoints: Vec<Checkpoint>,
+    pub(crate) pages: Vec<Page>,
+    pub(crate) behind: Vec<usize>,
+    pub(crate) front: Vec<Vec<Range<usize>>>,
+    /// Cache entries the pass used: more than this once the pass is resumed means stale ones.
+    pub(crate) used: usize,
+}
+
+/// How many checkpoints earlier than the one in front of the changed block a pass starts from.
+const BACK: usize = 1;
+
+impl LastPass {
+    /// Whether what this pass depended on besides the body's blocks is as it is now.
+    pub(crate) fn matches(&self, doc: &Document, env: u64, rewrap: bool, sections: &[(usize, &SectionProps)]) -> bool {
+        self.env == env
+            && self.rewrap == rewrap
+            && self.settings == doc.settings
+            && *self.author.0 == *doc.core.title
+            && *self.author.1 == *doc.core.creator
+            && self.sections.len() == sections.len()
+            && self.sections.iter().zip(sections).all(|(a, b)| a.0 == b.0 && a.1 == *b.1)
+    }
+
+    /// The checkpoint to take up the pass from: the last one in front of the first changed block
+    /// (`keeps` says whether a block is kept with the next, so the blocks before it are placed
+    /// knowing it), and one more before it.
+    pub(crate) fn resume_point(&self, doc: &Document, opts: &LayoutOptions, keeps: impl Fn(usize) -> bool) -> Option<usize> {
+        let mut changed = self.body.iter().zip(doc.body.iter()).position(|(a, b)| !Arc::ptr_eq(a, b)).unwrap_or(self.body.len().min(doc.body.len()));
+        // The paragraph the word being typed is in has its squiggles drawn (or not) by it.
+        let rev_at = |rev: u64| doc.body.iter().position(|b| matches!(&**b, Block::Para(p) if p.rev == rev));
+        for rev in self.typing.into_iter().chain(opts.typing_word.map(|t| t.rev)) {
+            // One that is gone was edited, and is among the changed blocks.
+            changed = changed.min(rev_at(rev).unwrap_or(changed));
+        }
+        while changed > 0 && keeps(changed - 1) {
+            changed -= 1;
+        }
+        let at = self.checkpoints.iter().rposition(|c| c.block <= changed)?;
+        at.checked_sub(BACK)
+    }
+}
+
+/// Whether a pass over a document with these sections can be resumed and recorded: one section
+/// of one column laid out for print, no notes, no line numbers, no vertical alignment and no
+/// turned text. What the body shows besides (page totals, floats above their anchors, text boxes)
+/// is checked once the blocks are placed, and a pass that finds any is done again in full.
+pub(crate) fn plain(doc: &Document, opts: &LayoutOptions, sections: &[(usize, &SectionProps)]) -> bool {
+    let [(_, sect)] = sections else { return false };
+    opts.view == ViewMode::Print
+        && opts.outline.is_none()
+        && !opts.comment_balloons
+        && !opts.output_page_refs
+        && !doc.settings.mirror_margins
+        && doc.footnote_separators.is_empty()
+        && sect.columns.count <= 1
+        && sect.line_numbers.is_none()
+        && sect.valign == PageVAlign::Top
+        && !sect.text_direction.is_turned()
+        && sect.balance_columns != Some(true)
 }

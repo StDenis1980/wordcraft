@@ -43,8 +43,10 @@ fn edits_one_after_another_lay_out_as_a_fresh_layout_does() {
     assert!(pages >= 3, "the fixture needs several pages: {pages}");
 
     // A longer paragraph in the middle, one line shorter again, an empty one.
+    let resumes = warm.resumes;
     edit_text(&mut doc, 70, &"much longer text ".repeat(60));
     check(&doc, &mut warm, "a paragraph that grows by many lines");
+    assert!(warm.resumes > resumes, "an edit in the middle of a plain document takes the pass up from a checkpoint");
     edit_text(&mut doc, 70, "short");
     check(&doc, &mut warm, "the same paragraph shortened");
     edit_text(&mut doc, 3, "");
@@ -75,6 +77,47 @@ fn edits_one_after_another_lay_out_as_a_fresh_layout_does() {
     check(&doc, &mut warm, "a word typed");
     doc.body = before;
     check(&doc, &mut warm, "the edit undone");
+}
+
+/// Typing in the middle of a document, a character at a time, across the line that wraps and the
+/// page that fills: each layout takes the pass up from a checkpoint and gives the pages a fresh
+/// layout gives.
+#[test]
+fn typing_in_the_middle_resumes_every_time() {
+    let mut doc = document();
+    let mut warm = LayoutCache::new();
+    check(&doc, &mut warm, "the start");
+    let mut text = String::from("Typed paragraph");
+    let resumes = warm.resumes;
+    for i in 0..40 {
+        text.push_str(if i % 7 == 6 { " word" } else { "x" });
+        edit_text(&mut doc, 100, &text);
+        check(&doc, &mut warm, "a character typed");
+    }
+    assert_eq!(warm.resumes - resumes, 40, "every layout after the first edit resumes");
+    // The way the editor lays out while typing: the word being typed has no spelling squiggle, and
+    // the one typed in before is drawn with it again.
+    let resumes = warm.resumes;
+    for (block, text) in [(100, "typed on"), (30, "and in another paragraph"), (30, "and in another paragraph, more")] {
+        edit_text(&mut doc, block, text);
+        let Some(Block::Para(p)) = doc.body.get(block).map(|b| &**b) else { panic!("a paragraph") };
+        let opts = LayoutOptions { typing_word: Some(TypingWord { rev: p.rev, start: 0, end: 3 }), proofing: true, ..Default::default() };
+        let kept = shown(&layout(&doc, &mut warm, &opts));
+        assert!(kept == shown(&layout(&doc, &mut LayoutCache::new(), &opts)), "typing word in block {block}");
+    }
+    assert!(warm.resumes > resumes, "typing with a word being typed resumes too");
+    // Near the start of the document the pass starts again from the first block: no checkpoint
+    // is behind it.
+    let resumes = warm.resumes;
+    edit_text(&mut doc, 1, "typed near the start");
+    check(&doc, &mut warm, "an edit near the start");
+    assert_eq!(warm.resumes, resumes, "no checkpoint to take up from");
+    // The end of the document.
+    let last = doc.body.len() - 1;
+    for i in 0..5 {
+        edit_text(&mut doc, last, &format!("the last paragraph, edit {i}"));
+        check(&doc, &mut warm, "an edit at the end");
+    }
 }
 
 /// Every field of the page builder and of the layout context. Resuming a pass in the middle has to

@@ -62,10 +62,13 @@ pub struct LayoutCache {
     /// (shared, so an edited block is a different pointer) and `env` (styles and numbering). Kept
     /// while both are unchanged, so headers using STYLEREF don't rebuild it on every pass.
     pub(crate) styleref: Option<(Blocks, u64, Arc<styleref::StyleIndex>)>,
-    /// Where the last pass can be taken up again, one in front of the first block of each page,
-    /// with the body's blocks it was laid out from ([`checkpoint`]). Nothing reads them yet.
+    /// Where the pass being laid out can be taken up again, one in front of the first block of
+    /// each page ([`checkpoint`](crate::checkpoint)).
     pub(crate) checkpoints: Vec<crate::checkpoint::Checkpoint>,
-    pub(crate) checkpoint_body: Blocks,
+    /// The last pass, when it can be taken up again.
+    pub(crate) last: Option<crate::checkpoint::LastPass>,
+    /// Passes taken up from a checkpoint instead of laid out from the first block.
+    pub resumes: u64,
     pub hits: u64,
     pub misses: u64,
 }
