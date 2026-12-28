@@ -221,6 +221,47 @@ fn page_references_follow(what: &str, mut doc: Document, field: &dyn Fn(&str) ->
     }
 }
 
+/// Enter, Backspace and a paste in the middle of a document add and remove blocks: the pages after
+/// them come from the last pass, moved to their new blocks, and are what a fresh layout gives.
+#[test]
+fn blocks_added_and_removed_in_the_middle_splice_too() {
+    use wordcraft_doc::Pos;
+    for (what, base) in [("plain", document()), ("sections", sectioned()), ("footnotes", footnoted())] {
+        let mut doc = base;
+        let mut warm = LayoutCache::new();
+        check(&doc, &mut warm, what);
+        let mut caught_up = 0;
+        for round in 0..4 {
+            // Enter in the middle of a paragraph, then typing on in the new one.
+            let at = 20 + round * 12;
+            let splices = warm.splices;
+            doc.split_paragraph(&Pos::body(at, 30)).unwrap();
+            check(&doc, &mut warm, &format!("{what}: Enter in block {at}"));
+            caught_up += usize::from(warm.splices > splices);
+            let splices = warm.splices;
+            edit_text(&mut doc, at + 1, &format!("typed in the new paragraph {round}"));
+            check(&doc, &mut warm, &format!("{what}: typing in block {}", at + 1));
+            caught_up += usize::from(warm.splices > splices);
+            // Backspace at its start: the two are one again.
+            let end = doc.body[at].as_para().map_or(0, |p| p.len());
+            doc.delete_range(&Pos::body(at, end), &Pos::body(at + 1, 0)).unwrap();
+            check(&doc, &mut warm, &format!("{what}: Backspace in block {}", at + 1));
+            // Three paragraphs pasted, and one removed.
+            for i in 0..3 {
+                let para = Paragraph::with_text(&format!("pasted {i} ").repeat(30), Default::default());
+                doc.insert_block(StoryRef::Body, &Path::top(at + 2 + i), Block::Para(Arc::new(para).as_ref().clone())).unwrap();
+            }
+            check(&doc, &mut warm, &format!("{what}: paste at block {}", at + 2));
+            doc.remove_block(StoryRef::Body, &Path::top(at + 3)).unwrap();
+            check(&doc, &mut warm, &format!("{what}: a block removed at {}", at + 3));
+        }
+        // The pages after an Enter, and after the typing that follows it, are the last pass's moved by
+        // a block. (A paste or Backspace changes the pages after it, so they are laid out as they come
+        // until the two passes meet again, if they do.)
+        assert!(caught_up >= 6, "{what}: Enter and typing after it catch up with the last pass ({caught_up} of 8)");
+    }
+}
+
 /// Every field of the page builder and of the layout context. Resuming a pass in the middle has to
 /// restore each one that changes from block to block, or know that it doesn't. Adding a field
 /// breaks this build: decide there, and in the checkpoint, which kind it is.

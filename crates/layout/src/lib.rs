@@ -336,6 +336,19 @@ pub struct Page {
     pub sect_frames: Vec<(usize, Arc<SectionProps>)>,
 }
 
+impl Page {
+    /// The page as it is when the body has `by` more top-level blocks (or fewer) in front of it.
+    pub(crate) fn shift_blocks(&mut self, by: isize) {
+        self.first_block = (self.first_block as isize + by).max(0) as usize;
+        for path in &mut self.float_tables {
+            if let Some(block) = path.0.first_mut() {
+                *block = (*block as isize + by).max(0) as u32;
+            }
+        }
+        self.items.iter_mut().for_each(|i| i.shift_blocks(by));
+    }
+}
+
 /// The whole layout.
 #[derive(Clone, Debug, Default)]
 pub struct DocLayout {
