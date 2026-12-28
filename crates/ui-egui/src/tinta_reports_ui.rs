@@ -38,7 +38,7 @@ pub(crate) fn first_start(app: &mut WordApp, ctx: &egui::Context) {
     let card = crate::tinta_consent_card::Card {
         lang: crate::i18n::current().code(),
         app: "Tinta Texto",
-        accent: ACCENT[usize::from(ctx.global_style().visuals.dark_mode)],
+        accent: None,
         title: tl!(TITLE),
         yes: tl!(YES),
         no: tl!(NO),
@@ -49,9 +49,6 @@ pub(crate) fn first_start(app: &mut WordApp, ctx: &egui::Context) {
         set(app, json!({"value": answer}));
     }
 }
-
-/// The app's colour (its icon's), light and dark.
-const ACCENT: [egui::Color32; 2] = [egui::Color32::from_rgb(0x2D, 0x4B, 0xA0), egui::Color32::from_rgb(0x8F, 0xA5, 0xE8)];
 
 /// The section in File › Options › General. The page lays its rows out twice a frame (measure,
 /// then paint), so everything here is a framework widget: plain egui widgets would clash with
