@@ -321,11 +321,12 @@ mod tests {
         "uiScale",
         "updateFieldsBeforePrint",
     ];
-    const REVIEWED_EDITING: [&str; 21] = [
+    const REVIEWED_EDITING: [&str; 24] = [
         "autocorrect",
         "checkSpelling",
         "countNotes",
         "defaultLanguage",
+        "defaultZoom",
         "detectLanguage",
         "ignoreInternet",
         "ignoreNumbers",
@@ -335,12 +336,14 @@ mod tests {
         "marks",
         "markup",
         "measurementUnits",
+        "overrideDocumentZoom",
         "overtype",
         "paperColor",
         "pasteAdjustsSpacing",
         "printMarkup",
         "readPageColor",
         "region",
+        "skipBlankListParagraphs",
         "textSmoothing",
         "typingReplacesSelection",
     ];
