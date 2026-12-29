@@ -24,8 +24,18 @@ document.selection document.text document.paragraph
 
 /// The MCP tools offered, by name. The rest (open, save, render, windows, clicks and keys) are
 /// not offered. `get_selection` is the assistant's own.
-const OFFERED: &[&str] =
-    &["list_commands", "execute", "insert_table", "batch", "type_text", "select_text", "get_text", "inspect_document", "get_selection"];
+const OFFERED: &[&str] = &[
+    "list_commands",
+    "execute",
+    "insert_table",
+    "batch",
+    "type_text",
+    "select_text",
+    "get_text",
+    "inspect_document",
+    "get_selection",
+    "replace_selection",
+];
 
 /// Offered even without "whole document": they only see the selection.
 const SELECTION_READS: &[&str] = &["get_selection", "list_commands"];
@@ -68,7 +78,7 @@ pub fn selection_chip(session: &Session, tr: &dyn Fn(&str) -> String) -> Option<
 }
 
 const INSTRUCTIONS: &str = "You edit a copy of the person's document in a word processor; they review your changes before \
-anything is kept. Use get_selection to read the selected text, and get_text or inspect_document only when you were allowed to see the \
+anything is kept. Use get_selection to read the selected text and replace_selection to rewrite it, and get_text or inspect_document only when you were allowed to see the \
 whole document. Change text with type_text after select_text, or with execute (list_commands finds command ids; format.*, para.*, \
 table.*, text.*, edit.replace*). Keep the person's formatting unless asked to change it, and change only what was asked.";
 
@@ -149,6 +159,13 @@ impl Tools for WordDraft {
             _ => Vec::new(),
         };
         out.push(tool(
+            "replace_selection",
+            "Replace selected text",
+            "Replace the selected text with `text`. Keeps a paragraph break the selection ends with, so the next paragraph is not joined to the new text. Separate paragraphs in `text` with a line break.",
+            json!({"type": "object", "properties": {"text": {"type": "string", "description": "The new text"}}, "required": ["text"]}),
+            Effect::Edits,
+        ));
+        out.push(tool(
             "get_selection",
             "Selected text",
             "The selected text, and the formatting at the selection. Empty text means nothing is selected.",
@@ -173,6 +190,17 @@ impl Tools for WordDraft {
                 Ok(v) => json!({"content": [{"type": "text", "text": v.to_string()}], "isError": false}),
                 Err(e) => refuse(&e),
             };
+        }
+        if name == "replace_selection" {
+            let Some(text) = args.get("text").and_then(Value::as_str) else { return refuse("missing `text`") };
+            let had_break = self.head.session.selected_text().ends_with('\n');
+            let typed = text.trim_end_matches('\n');
+            let reply = call_tool(&mut self.head, "type_text", &json!({"text": typed, "paragraphs": true})).to_value();
+            // The replaced selection took its closing paragraph break with it: put one back.
+            if had_break && reply["isError"] != true {
+                let _ = self.head.session.run("text.newParagraph", &json!({}));
+            }
+            return reply;
         }
         call_tool(&mut self.head, name, &args).to_value()
     }

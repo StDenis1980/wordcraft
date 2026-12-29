@@ -114,3 +114,15 @@ fn the_proposal_names_the_paragraphs_that_changed() {
     assert_eq!(changes.len(), 1, "{changes:?}");
     assert!(changes[0].summary.contains('2'), "{changes:?}");
 }
+
+#[test]
+fn replacing_a_selected_paragraph_keeps_the_break_before_the_next_one() {
+    let mut live = session("First line.\nSecond line.");
+    live.run("select.paragraph", &serde_json::json!({})).unwrap();
+    let mut draft = WordWorkspace::new(&mut live, &tr).draft().unwrap();
+    let reply = draft.call("replace_selection", &serde_json::json!({"text": "A new first line."}));
+    assert_ne!(reply["isError"], true, "{reply}");
+    let after = text(draft.session());
+    assert!(after.starts_with("A new first line."), "{after:?}");
+    assert!(after.contains("\nSecond line."), "the next paragraph was joined: {after:?}");
+}
