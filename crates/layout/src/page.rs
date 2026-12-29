@@ -147,6 +147,23 @@ pub(crate) struct ColumnLines {
     first_block: usize,
 }
 
+impl PbState {
+    /// The state as it is when the body has `by` more top-level blocks (or fewer) in front of its block.
+    pub(crate) fn shift_blocks(&mut self, by: isize) {
+        let moved = |b: usize| (b as isize + by).max(0) as usize;
+        if let Some(c) = &mut self.column_lines {
+            c.first_block = moved(c.first_block);
+        }
+        // The text frame just placed, and the paragraph that goes on from the last line.
+        if let Some((block, ..)) = &mut self.frame_above {
+            *block = moved(*block);
+        }
+        if let Some(j) = &mut self.joint {
+            j.next = moved(j.next);
+        }
+    }
+}
+
 /// Page borders, measured from the page edge (Word's default), so they surround the header,
 /// footer and line numbers. The first items of every printed page.
 pub(crate) fn page_border_rules(s: &SectionProps) -> Vec<Placed> {

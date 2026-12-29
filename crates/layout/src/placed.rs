@@ -112,7 +112,34 @@ pub enum Placed {
     },
 }
 
+/// A top-level block index in a path of the body, moved by `by`.
+fn shift_path(story: &StoryRef, path: &mut Path, by: isize) {
+    if matches!(story, StoryRef::Body)
+        && let Some(block) = path.0.first_mut()
+    {
+        *block = (*block as isize + by).max(0) as u32;
+    }
+}
+
 impl Placed {
+    /// Every place it names in the body moved by `by` top-level blocks: the item as laid out when the
+    /// blocks before it were one more or one fewer.
+    pub(crate) fn shift_blocks(&mut self, by: isize) {
+        match self {
+            Placed::Lines { story, path, .. }
+            | Placed::Image { story, path, .. }
+            | Placed::Graphic { story, path, .. }
+            | Placed::Object { story, path, .. } => shift_path(story, path, by),
+            Placed::Cell { story, table, .. } => shift_path(story, table, by),
+            Placed::Shape { object: Some(pos), .. } => {
+                let wordcraft_doc::Pos { story, path, .. } = pos;
+                shift_path(story, path, by)
+            }
+            Placed::Clip { items, .. } => items.iter_mut().for_each(|i| i.shift_blocks(by)),
+            _ => {}
+        }
+    }
+
     pub(crate) fn translate(&mut self, dx: f32, dy: f32) {
         match self {
             Placed::Lines { x, y, .. } => {

@@ -769,9 +769,10 @@ pub(crate) fn layout_pass(
             resumed_used = Some(l.used);
             ctx.cache.resumes += 1;
             block = cp.block;
-            let same_from = l.same_from(doc);
+            let (same_from, delta) = l.tail(doc);
             let mut old = cp.restore(l, later, &mut pb, &mut ctx);
             old.same_from = same_from;
+            old.delta = delta;
             ctx.cache.old_tail = Some(old);
         } else if pb.st.pages.is_empty() || start != SectionStart::Continuous || turn != prev_turn {
             start_section_page(&mut ctx, &mut pb, &hf, &sec, (mode, block), totals);

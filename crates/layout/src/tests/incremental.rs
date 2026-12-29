@@ -138,6 +138,36 @@ fn sectioned() -> Document {
     doc
 }
 
+/// A document where paragraphs after the edits below have a hidden paragraph mark (the next one goes
+/// on from their last line) or float beside the text they are anchored to in a frame the next one
+/// has too, tall enough to run over a page: the state in front of a page then holds both.
+fn decorated() -> Document {
+    use wordcraft_doc::props::TextFrame;
+    let mut doc = document();
+    for (block, slot) in doc.body.iter_mut().enumerate().take(140).skip(60) {
+        let mut para = Paragraph::with_text(
+            &format!("Paragraph {block}, {}", "more text that goes on and on ".repeat(if block % 4 == 0 { 40 } else { 10 })),
+            Default::default(),
+        );
+        let p = &mut para;
+        if block % 4 == 0 {
+            p.mark.hidden = Some(true);
+        } else if block % 4 == 2 {
+            p.props.frame = Some(TextFrame {
+                w: Some(40.0),
+                x_align: Some("right".into()),
+                y: 0.05,
+                h_anchor: "margin".into(),
+                v_anchor: "text".into(),
+                wrap: "around".into(),
+                ..Default::default()
+            });
+        }
+        *slot = para_block(para);
+    }
+    doc
+}
+
 /// A document with a footnote in every fifth paragraph.
 fn footnoted() -> Document {
     let mut doc = document();
@@ -221,7 +251,54 @@ fn page_references_follow(what: &str, mut doc: Document, field: &dyn Fn(&str) ->
     }
 }
 
-/// Every field of the page builder and of the layout context. Resuming a pass in the middle has to
+/// Enter, Backspace and a paste in the middle of a document add and remove blocks: the pages after
+/// them come from the last pass, moved to their new blocks, and are what a fresh layout gives.
+#[test]
+fn blocks_added_and_removed_in_the_middle_splice_too() {
+    use wordcraft_doc::Pos;
+    for (what, base) in [("plain", document()), ("sections", sectioned()), ("footnotes", footnoted()), ("decorated", decorated())] {
+        let mut doc = base;
+        let mut warm = LayoutCache::new();
+        check(&doc, &mut warm, what);
+        let mut caught_up = 0;
+        // The decorated document is slow to lay out.
+        let rounds = if what == "decorated" { 2 } else { 4 };
+        for round in 0..rounds {
+            // Enter in the middle of a paragraph, then typing on in the new one.
+            let at = 20 + round * 12;
+            let splices = warm.splices;
+            doc.split_paragraph(&Pos::body(at, 30)).unwrap();
+            check(&doc, &mut warm, &format!("{what}: Enter in block {at}"));
+            caught_up += usize::from(warm.splices > splices);
+            let splices = warm.splices;
+            edit_text(&mut doc, at + 1, &format!("typed in the new paragraph {round}"));
+            check(&doc, &mut warm, &format!("{what}: typing in block {}", at + 1));
+            caught_up += usize::from(warm.splices > splices);
+            // Typing further down, where the pass resumes from a checkpoint the splice moved.
+            edit_text(&mut doc, 105 + round, &format!("typed further down {round}"));
+            check(&doc, &mut warm, &format!("{what}: typing in block {} after an Enter", 105 + round));
+            // Backspace at its start: the two are one again.
+            let end = doc.body[at].as_para().map_or(0, |p| p.len());
+            doc.delete_range(&Pos::body(at, end), &Pos::body(at + 1, 0)).unwrap();
+            check(&doc, &mut warm, &format!("{what}: Backspace in block {}", at + 1));
+            // Three paragraphs pasted, and one removed.
+            for i in 0..3 {
+                let para = Paragraph::with_text(&format!("pasted {i} ").repeat(30), Default::default());
+                doc.insert_block(StoryRef::Body, &Path::top(at + 2 + i), Block::Para(Arc::new(para).as_ref().clone())).unwrap();
+            }
+            check(&doc, &mut warm, &format!("{what}: paste at block {}", at + 2));
+            doc.remove_block(StoryRef::Body, &Path::top(at + 3)).unwrap();
+            check(&doc, &mut warm, &format!("{what}: a block removed at {}", at + 3));
+        }
+        // The pages after an Enter, and after the typing that follows it, are the last pass's moved by
+        // a block. (A paste or Backspace changes the pages after it, so they are laid out as they come
+        // until the two passes meet again, if they do.)
+        assert!(caught_up >= rounds * 3 / 2, "{what}: Enter and typing after it catch up with the last pass ({caught_up} of {})", rounds * 2);
+    }
+}
+
+/// Every field of the page builder and of the layout context (the ones that name a body block are
+/// `column_lines.first_block`, `frame_above` and `joint.next`, moved by `PbState::shift_blocks`). Resuming a pass in the middle has to
 /// restore each one that changes from block to block, or know that it doesn't. Adding a field
 /// breaks this build: decide there, and in the checkpoint, which kind it is.
 #[test]
