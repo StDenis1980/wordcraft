@@ -144,7 +144,7 @@ fn sectioned() -> Document {
 fn decorated() -> Document {
     use wordcraft_doc::props::TextFrame;
     let mut doc = document();
-    for block in 60..140 {
+    for (block, slot) in doc.body.iter_mut().enumerate().take(140).skip(60) {
         let mut para = Paragraph::with_text(
             &format!("Paragraph {block}, {}", "more text that goes on and on ".repeat(if block % 4 == 0 { 40 } else { 10 })),
             Default::default(),
@@ -163,7 +163,7 @@ fn decorated() -> Document {
                 ..Default::default()
             });
         }
-        doc.body[block] = para_block(para);
+        *slot = para_block(para);
     }
     doc
 }
