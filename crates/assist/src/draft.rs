@@ -177,3 +177,7 @@ impl Tools for WordDraft {
         call_tool(&mut self.head, name, &args).to_value()
     }
 }
+
+// The assistant's own `Tools` shape, forwarded to the MCP table above (with the server's
+// argument check), so the assistant needs no particular craft-libs revision.
+craft_assist::mcp_tools!(WordDraft, craft_mcp_server);
