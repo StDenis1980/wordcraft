@@ -97,7 +97,7 @@ fn palette(ui: &egui::Ui) -> Palette {
 /// which the craft theme does not drive: set the ones the assistant's widgets use from the tokens.
 fn themed(ui: &mut egui::Ui) {
     use craft::ui::style::rgba_color;
-    let c = craft::ui::runtime::env::Env::of(ui).tokens.color.clone();
+    let c = craft::ui::runtime::env::Env::of(ui).tokens.color;
     let v = ui.visuals_mut();
     v.override_text_color = Some(rgba_color(c.text.normal));
     v.extreme_bg_color = rgba_color(c.surface.control);
