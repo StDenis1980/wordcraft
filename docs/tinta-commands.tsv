@@ -643,6 +643,7 @@ tools.updateStyles	changes_document,reads_disk,reads_document
 view.accessibilityPane	ui_only
 view.altTextPane	ui_only
 view.arrangeAll	ui_only
+view.assistantPane	ui_only
 view.commentsPane	ui_only
 view.darkMode	ui_only
 view.draft	ui_only

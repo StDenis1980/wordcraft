@@ -184,6 +184,7 @@ pub(crate) fn page(app: &mut WordApp, ui: &mut egui::Ui) -> bool {
         Some(_) => ui.ctx().data_mut(|d| d.remove::<u64>(refused_id)),
         None => {}
     }
+    crate::assistant::settings_section(app, ui);
     let mut next = app.ui.integrations.clone();
     if !mcp_flag {
         consent_rows(&mut next.connect_agents, ui, &status);
