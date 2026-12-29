@@ -16,6 +16,15 @@ cargo build --release -p wordcraft-cli   # the binary is target/release/wordcraf
 Register it with your agent tool as a stdio MCP server by the binary's absolute path (the build
 doesn't put it on `PATH`). There are two ways to run it.
 
+### Connect Claude or Cursor from the app
+
+File › Options › Agents › **Connect an AI assistant** lists the assistants found on this computer.
+**Connect…** shows which file changes and what is added, saves a copy of the file beside it
+(`<name>.tinta-backup`, once), and writes the `tinta-texto` entry with both agent folders as its
+roots. Restart the assistant afterwards. **Copy settings** and **Copy command for Claude Code**
+give the same entry as text. A click an agent sends does nothing here. Not offered in a Flatpak or
+without `wordcraft-cli` beside the app.
+
 ### In the open window
 
 Agents work in the WordCraft window you have open: you see the document change, and `screenshot`,

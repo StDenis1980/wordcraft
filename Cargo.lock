@@ -1280,6 +1280,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "craft-agent-connect"
+version = "0.1.0"
+source = "git+https://github.com/StDenis1980/craft-libs?rev=c5e710d84613d3749529a55b604d1961c7946f36#c5e710d84613d3749529a55b604d1961c7946f36"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "craft-ai-agents"
 version = "0.1.0"
 source = "git+https://github.com/storytold/craft-ai-integrations?rev=d94a3593adcff504eaaad9e5aee4c84fd2f07a72#d94a3593adcff504eaaad9e5aee4c84fd2f07a72"
@@ -9213,6 +9221,7 @@ dependencies = [
  "cfb",
  "chrono",
  "craft",
+ "craft-agent-connect",
  "craft-fonts-build",
  "craft-html",
  "craft-testkit",

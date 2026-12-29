@@ -58,6 +58,9 @@ zbus = "=5.19.0"
 chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 # The native file dialogs (rfd) and the self-updater (ureq, ring) do not build for wasm32.
 craft = { workspace = true, features = ["dialogs", "update"] }
+# Tinta Office: Options > Agents adds this app's MCP server to Claude's settings (`agents/connect.rs`).
+# Its own rev: the crate needs nothing from the craft-libs line the other crates pin.
+craft-agent-connect = { git = "https://github.com/StDenis1980/craft-libs", rev = "c5e710d84613d3749529a55b604d1961c7946f36" }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 # The browser clock (`SystemTime::now()`/`Instant::now()` panic on wasm32).
