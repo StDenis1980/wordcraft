@@ -78,8 +78,39 @@ fn note(ui: &mut egui::Ui, text: &str) {
     craft::ui::display::Text::new(tr(text)).show(ui);
 }
 
+/// The theme tokens as the assistant's palette.
 fn palette(ui: &egui::Ui) -> Palette {
-    Palette::from_visuals(ui.visuals())
+    use craft::ui::style::rgba_color;
+    let c = &craft::ui::runtime::env::Env::of(ui).tokens.color;
+    Palette {
+        surface: rgba_color(c.surface.panel),
+        border: rgba_color(c.line.border),
+        text: rgba_color(c.text.normal),
+        weak_text: rgba_color(c.text.muted),
+        accent: rgba_color(c.accent.strong),
+        warning: rgba_color(c.status.warn.fg),
+        error: rgba_color(c.status.bad.fg),
+    }
+}
+
+/// egui's own widgets (the request field, checkbox, buttons) take their colours from the visuals,
+/// which the craft theme does not drive: set the ones the assistant's widgets use from the tokens.
+fn themed(ui: &mut egui::Ui) {
+    use craft::ui::style::rgba_color;
+    let c = craft::ui::runtime::env::Env::of(ui).tokens.color.clone();
+    let v = ui.visuals_mut();
+    v.override_text_color = Some(rgba_color(c.text.normal));
+    v.extreme_bg_color = rgba_color(c.surface.control);
+    v.hyperlink_color = rgba_color(c.accent.text);
+    v.selection.bg_fill = rgba_color(c.accent.soft);
+    v.selection.stroke = egui::Stroke::new(1.0, rgba_color(c.accent.on_soft));
+    v.widgets.noninteractive.fg_stroke.color = rgba_color(c.text.normal);
+    for w in [&mut v.widgets.inactive, &mut v.widgets.hovered, &mut v.widgets.active] {
+        w.fg_stroke.color = rgba_color(c.text.normal);
+        w.bg_stroke.color = rgba_color(c.line.control_edge);
+    }
+    v.widgets.inactive.weak_bg_fill = rgba_color(c.surface.control);
+    v.widgets.inactive.bg_fill = rgba_color(c.surface.control);
 }
 
 fn language_name(code: &str) -> String {
@@ -131,7 +162,10 @@ pub(crate) fn pane(app: &mut WordApp, ui: &mut egui::Ui) {
         let call = if app.assist.body_pass == pass { app.assist.body_calls + 1 } else { 0 };
         app.assist.body_pass = pass;
         app.assist.body_calls = call;
-        ui.push_id(("assistant-pane", call), |ui| pane_body(app, ui));
+        ui.push_id(("assistant-pane", call), |ui| {
+            themed(ui);
+            pane_body(app, ui);
+        });
     });
 }
 
