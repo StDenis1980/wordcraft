@@ -207,7 +207,6 @@ fn pane_body(app: &mut WordApp, ui: &mut egui::Ui) {
         && let Some(assistant) = app.assist.assistant.as_ref()
         && let Some(conn) = assistant.settings.active_connection()
     {
-        let _ = ask;
         consent_action = consent_card(ui, &look, &conn.label, &conn.endpoint, None, false);
     }
     let destination = match app.assist.assistant.as_ref().and_then(|a| a.settings.active_connection()) {

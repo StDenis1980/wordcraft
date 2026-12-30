@@ -126,3 +126,20 @@ fn replacing_a_selected_paragraph_keeps_the_break_before_the_next_one() {
     assert!(after.starts_with("A new first line."), "{after:?}");
     assert!(after.contains("\nSecond line."), "the next paragraph was joined: {after:?}");
 }
+
+#[test]
+fn a_command_outside_the_list_is_refused() {
+    let mut live = session("Keep me.");
+    let mut draft = WordWorkspace::new(&mut live, &tr).draft().unwrap();
+    // Reading a file by a path from the model, the person's dictionary, document restrictions,
+    // and the style organizer: refused because they are off the list, not because the call was malformed.
+    for command in ["styles.copyFrom", "review.addToDictionary", "review.restrict", "review.readAloud", "styles.organizer", "file.open"] {
+        let reply = draft.call("execute", &serde_json::json!({"command": command, "params": {"path": "/etc/hostname", "word": "x"}}));
+        assert_eq!(reply["isError"], true, "{command}: {reply}");
+        let text = reply["content"][0]["text"].as_str().unwrap_or_default();
+        assert!(text.contains("is not allowed"), "{command} was refused for another reason: {text}");
+    }
+    let batch = draft.call("batch", &serde_json::json!({"commands": [{"command": "styles.copyFrom", "params": {"path": "/etc/hostname"}}]}));
+    assert_eq!(batch["isError"], true, "{batch}");
+    assert_eq!(text(draft.session()), "Keep me.");
+}
