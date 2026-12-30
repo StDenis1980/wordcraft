@@ -259,7 +259,7 @@ impl LastPass {
 }
 
 /// Whether a pass over a document with these sections can be resumed and recorded: print view,
-/// sections of one column with no line numbers, vertical alignment or turned text. What the body
+/// sections with no line numbers, vertical alignment or turned text. What the body
 /// shows besides (page totals, floats above their anchors, text boxes, endnotes) is checked once
 /// the blocks are placed, and a pass that finds any is done again in full.
 pub(crate) fn plain(doc: &Document, opts: &LayoutOptions, sections: &[(usize, &SectionProps)]) -> bool {
@@ -270,10 +270,6 @@ pub(crate) fn plain(doc: &Document, opts: &LayoutOptions, sections: &[(usize, &S
         && !doc.settings.mirror_margins
         && !sections.is_empty()
         && sections.iter().all(|(_, sect)| {
-            sect.columns.count <= 1
-                && sect.line_numbers.is_none()
-                && sect.valign == PageVAlign::Top
-                && !sect.text_direction.is_turned()
-                && sect.balance_columns != Some(true)
+            sect.line_numbers.is_none() && sect.valign == PageVAlign::Top && !sect.text_direction.is_turned() && sect.balance_columns != Some(true)
         })
 }

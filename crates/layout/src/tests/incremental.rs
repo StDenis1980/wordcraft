@@ -168,6 +168,30 @@ fn decorated() -> Document {
     doc
 }
 
+/// A document in two columns, and one whose sections have two and three columns (the middle one
+/// continues on the same page, so the columns before it are balanced).
+fn columned() -> Document {
+    use wordcraft_doc::section::Columns;
+    let mut doc = document();
+    doc.last_section.columns = Columns { count: 2, space: 24.0, separator: true, widths: Vec::new() };
+    doc
+}
+
+fn columned_sections() -> Document {
+    use wordcraft_doc::section::Columns;
+    let mut doc = sectioned();
+    for block in [45, 95] {
+        if let Some(Block::Para(p)) = doc.body.get_mut(block).map(Arc::make_mut)
+            && let Some(sect) = p.section.as_mut()
+        {
+            sect.columns = Columns { count: if block == 45 { 3 } else { 2 }, space: 18.0, ..Default::default() };
+            p.touch();
+        }
+    }
+    doc.last_section.columns = Columns { count: 2, space: 24.0, ..Default::default() };
+    doc
+}
+
 /// A document with a footnote in every fifth paragraph.
 fn footnoted() -> Document {
     let mut doc = document();
@@ -185,7 +209,8 @@ fn footnoted() -> Document {
 /// layout does, and are taken up from a checkpoint (and caught up) where the document allows.
 #[test]
 fn sections_and_footnotes_resume_too() {
-    for (what, mut doc) in [("sections", sectioned()), ("footnotes", footnoted())] {
+    for (what, mut doc) in [("sections", sectioned()), ("footnotes", footnoted()), ("columns", columned()), ("column sections", columned_sections())]
+    {
         let mut warm = LayoutCache::new();
         check(&doc, &mut warm, what);
         if what == "sections" {
@@ -209,7 +234,7 @@ fn sections_and_footnotes_resume_too() {
 fn page_references_in_the_unchanged_tail_follow_a_shift_of_pages() {
     let field =
         |instr: &str| InlineObject::Field { instr: instr.into(), result: "9".into(), locked: false, dirty: false, code: false, form: String::new() };
-    for (what, base) in [("plain", document()), ("sections", sectioned()), ("footnotes", footnoted())] {
+    for (what, base) in [("plain", document()), ("sections", sectioned()), ("footnotes", footnoted()), ("columns", columned())] {
         page_references_follow(what, base, &field);
     }
 }
@@ -256,7 +281,9 @@ fn page_references_follow(what: &str, mut doc: Document, field: &dyn Fn(&str) ->
 #[test]
 fn blocks_added_and_removed_in_the_middle_splice_too() {
     use wordcraft_doc::Pos;
-    for (what, base) in [("plain", document()), ("sections", sectioned()), ("footnotes", footnoted()), ("decorated", decorated())] {
+    for (what, base) in
+        [("plain", document()), ("sections", sectioned()), ("footnotes", footnoted()), ("decorated", decorated()), ("columns", columned())]
+    {
         let mut doc = base;
         let mut warm = LayoutCache::new();
         check(&doc, &mut warm, what);
