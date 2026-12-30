@@ -327,6 +327,7 @@ impl<'a> Exempt<'a> {
             || plain.starts_with('@') // contributor handles
             || plain.starts_with("Style") || plain.starts_with("Table Style ") // a new style's default name
             || plain.contains('┬') || plain.contains('\u{2061}') // equation input (UnicodeMath), drawn as math
+            || matches!(plain, "Google Gemini" | "LM Studio" | "Mistral" | "Ollama" | "OpenAI" | "OpenRouter") // the assistant's providers: product names
             || matches!(plain, "WordCraft" | "WordCraft User" | "Discord" | "https://" | "auto" | "I. II. III." | "i. ii. iii." | "I, II, III, …" | "i, ii, iii, …")
             || is_brand_text(plain)
             || is_tinta_own_text(plain)

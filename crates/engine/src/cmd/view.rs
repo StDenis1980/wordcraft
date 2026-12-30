@@ -135,6 +135,10 @@ pub fn specs() -> Vec<CommandSpec> {
             .params(r#"{"dock"?: "left" | "right" | "float"}"#)
             .pure(),
         CommandSpec::new("view.commentsPane", "Comments Pane", "Review › Comments", |s, v| toggle(s, v, |x| &mut x.comments_pane)).pure(),
+        // The built-in assistant (Tinta Texto): opens its pane and puts the caret in the request line.
+        CommandSpec::new("view.assistantPane", "Assistant Pane", "Review › Assistant", |s, v| toggle(s, v, |x| &mut x.assistant_pane))
+            .key("Mod+Shift+I")
+            .pure(),
         CommandSpec::new("view.accessibilityPane", "Accessibility Pane", "Review › Accessibility", |s, v| {
             toggle(s, v, |x| &mut x.accessibility_pane)
         })
