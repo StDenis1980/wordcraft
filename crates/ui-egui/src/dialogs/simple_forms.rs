@@ -141,7 +141,7 @@ fn selection_text(app: &WordApp) -> String {
 /// Chart Design › Chart Title › Edit Title…: the selected chart's title as text. `None` without a chart WordCraft can
 /// edit (the same charts `chart.title` takes).
 fn open_chart_title(app: &mut WordApp, ctx: &Context, parent: Option<DialogId>) -> Option<DialogId> {
-    let chart = wordcraft_engine::cmd::chart::selected_chart(&app.session)?;
+    let chart = wordcraft_engine::cmd::chart::selected_chart_view(&app.session)?;
     let shown = chart.title.clone().unwrap_or_default();
     let fields = DialogFields::from_pairs([("text", shown.clone()), (CHART_TITLE_SHOWN, shown), (CHART_TITLE_AT, selection_text(app))]);
     let dialog = HostedParamDialog::new(ctx, "chartTitle", fields, |fields| {

@@ -134,6 +134,81 @@ pub fn chart_items(spec: &wordcraft_doc::chart::ChartSpec, theme: &[wordcraft_do
     })
 }
 
+/// One change to a chart read from a file, made in the chart's own markup so that everything else
+/// in it (fills, fonts, the embedded workbook) stays as it was.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ChartPatch {
+    /// A new title; `None` removes it.
+    Title(Option<String>),
+    /// The legend's place; `None` removes the legend.
+    Legend(Option<wordcraft_doc::chart::LegendPos>),
+    /// Values on every series, on or off.
+    DataLabels(bool),
+}
+
+/// Title, legend and data labels of a chart read from a file.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ChartLook {
+    pub title: Option<String>,
+    pub legend: Option<wordcraft_doc::chart::LegendPos>,
+    pub data_labels: bool,
+}
+
+fn legend_in(p: wordcraft_doc::chart::LegendPos) -> craft_wordmodel::chart::LegendPos {
+    use craft_wordmodel::chart::LegendPos as S;
+    use wordcraft_doc::chart::LegendPos as L;
+    match p {
+        L::Right => S::Right,
+        L::Left => S::Left,
+        L::Top => S::Top,
+        L::Bottom => S::Bottom,
+    }
+}
+
+fn legend_out(p: craft_wordmodel::chart::LegendPos) -> wordcraft_doc::chart::LegendPos {
+    use craft_wordmodel::chart::LegendPos as S;
+    use wordcraft_doc::chart::LegendPos as L;
+    match p {
+        S::Right => L::Right,
+        S::Left => L::Left,
+        S::Top => L::Top,
+        S::Bottom => L::Bottom,
+    }
+}
+
+type KeptParts = std::collections::BTreeMap<String, std::sync::Arc<Vec<u8>>>;
+
+/// What the chart `source` (read from a file, not made by WordCraft) shows, from the document's
+/// kept parts; `None` when its part isn't kept or can't be read.
+pub fn chart_look(kept: &KeptParts, source: &wordcraft_doc::graphic::Embedded) -> Option<ChartLook> {
+    let shared: craft_wordmodel::graphic::Embedded = model_bridge::convert_ref(source).ok()?;
+    let f = craft_docx::chart_facts_of(kept, &shared)?;
+    Some(ChartLook { title: f.title, legend: f.legend.map(legend_out), data_labels: f.data_labels })
+}
+
+/// Apply `patch` to the chart `source`: the object to keep in its place (the change is in a new
+/// kept part of `kept`) and what it draws as, `w` × `h` points. `None` when the chart can't be
+/// changed this way.
+pub fn patch_embedded_chart(
+    kept: &mut KeptParts,
+    source: &wordcraft_doc::graphic::Embedded,
+    patch: &ChartPatch,
+    theme: &[wordcraft_doc::Rgb],
+    (w, h): (f32, f32),
+) -> Option<(wordcraft_doc::graphic::Embedded, Vec<wordcraft_doc::graphic::GraphicItem>)> {
+    let shared: craft_wordmodel::graphic::Embedded = model_bridge::convert_ref(source).ok()?;
+    let theme: Vec<craft_wordmodel::props::Rgb> = model_bridge::convert_ref(theme).ok()?;
+    let edit = match patch {
+        ChartPatch::Title(t) => craft_docx::ChartEdit::Title(t.clone()),
+        ChartPatch::Legend(p) => craft_docx::ChartEdit::Legend(p.map(legend_in)),
+        ChartPatch::DataLabels(on) => craft_docx::ChartEdit::DataLabels(*on),
+    };
+    let next = craft_docx::edit_embedded_chart(kept, &shared, &edit)?;
+    let part = kept.get(&next.refs.iter().find(|r| !r.external && r.kind.ends_with("/chart"))?.target)?;
+    let items = craft_docx::chart_part_items(part, &theme, w, h)?;
+    Some((model_bridge::convert(next).ok()?, model_bridge::convert(items).ok()?))
+}
+
 /// Write a chart part.
 pub fn chart_xml(spec: &wordcraft_doc::chart::ChartSpec) -> Vec<u8> {
     let Ok(shared_spec) = model_bridge::convert_ref(spec) else {
