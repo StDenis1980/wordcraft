@@ -73,6 +73,27 @@ impl Session {
         }
     }
 
+    /// Make `doc` (with caret or selection `sel`) the open document as one undo step named
+    /// `label`: Undo puts the document and selection back as they are now. For a finished piece
+    /// of work done on a copy (the built-in assistant's proposal), where no command ran on the
+    /// open document itself.
+    pub fn replace_as_one_step(&mut self, label: &str, doc: Document, sel: Selection) {
+        let before = std::mem::replace(&mut self.doc, doc);
+        let before_sel = std::mem::replace(&mut self.sel, sel);
+        self.doc.ensure_nonempty();
+        self.note_body_replaced();
+        self.math = None;
+        self.pending = None;
+        self.pending_at = None;
+        self.typing = None;
+        self.also_selected.clear();
+        self.column = None;
+        self.redo.clear();
+        self.push_undo(label, before, before_sel);
+        self.touch();
+        self.relayout();
+    }
+
     /// Take back the newest undo step: a command that joins an earlier step of its own.
     pub(crate) fn drop_last_undo_step(&mut self) {
         self.history.pop();

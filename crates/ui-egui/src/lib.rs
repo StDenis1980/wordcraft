@@ -29,6 +29,7 @@ macro_rules! tl {
 
 pub mod a11y;
 pub mod a11y_pane;
+pub(crate) mod assistant;
 pub mod backstage;
 pub(crate) mod bullet_library;
 pub mod canvas;
@@ -426,6 +427,8 @@ pub(crate) fn migrate_units(v: &mut Value) {
 /// The application.
 pub struct WordApp {
     pub session: Session,
+    /// The built-in assistant: its pane, settings and the request in progress.
+    pub(crate) assist: assistant::AssistState,
     pub ui: prefs::Prefs,
     /// Shared like the recent list itself, so a change of agent access invalidates every window.
     pub(crate) recent_details: backstage::RecentDetails,
