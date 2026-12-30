@@ -203,7 +203,7 @@ fn pane_body(app: &mut WordApp, ui: &mut egui::Ui) {
     refresh_chips(app);
     let mut action = None;
     let mut consent_action = None;
-    if let Some(ask) = &app.assist.consent
+    if app.assist.consent.is_some()
         && let Some(assistant) = app.assist.assistant.as_ref()
         && let Some(conn) = assistant.settings.active_connection()
     {
