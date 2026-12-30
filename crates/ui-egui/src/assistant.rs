@@ -26,6 +26,8 @@ pub struct AssistState {
     /// The egui pass the pane body last ran in, and how many times in it.
     body_pass: u64,
     body_calls: u8,
+    settings_pass: u64,
+    settings_calls: u8,
     /// The selection the chips were made for.
     chips_for: Option<String>,
 }
@@ -47,8 +49,9 @@ impl AssistState {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn load() -> Option<Assistant> {
-    let path = craft_assist::settings::default_path()?;
-    let settings = AssistSettings::load(&path).unwrap_or_default();
+    // Tests never read or write the person's own settings file.
+    let settings =
+        if cfg!(test) { AssistSettings::default() } else { AssistSettings::load(&craft_assist::settings::default_path()?).unwrap_or_default() };
     Some(Assistant::with_https(settings, std::sync::Arc::new(craft_assist::settings::OsKeyring::new())))
 }
 
@@ -59,6 +62,9 @@ fn load() -> Option<Assistant> {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn save(assistant: &Assistant) {
+    if cfg!(test) {
+        return;
+    }
     if let Some(path) = craft_assist::settings::default_path() {
         // A failed save leaves the old file; the next change tries again.
         let _ = assistant.settings.save(&path);
@@ -143,8 +149,15 @@ pub(crate) fn settings_section(app: &mut WordApp, ui: &mut egui::Ui) {
         note(ui, "The built-in assistant is not available in the web version.");
         return;
     }
+    // The page may be measured and drawn in one egui pass; the section's plain egui widgets would
+    // claim the same ids twice, so each call in a pass gets its own scope (as in `pane`).
+    let pass = ui.ctx().cumulative_pass_nr();
+    let call = if app.assist.settings_pass == pass { app.assist.settings_calls + 1 } else { 0 };
+    app.assist.settings_pass = pass;
+    app.assist.settings_calls = call;
     let AssistState { section, assistant: Some(assistant), .. } = &mut app.assist else { return };
-    if section.show(ui, &look, assistant) {
+    let changed = ui.push_id(("assistant-settings", call), |ui| section.show(ui, &look, assistant)).inner;
+    if changed {
         save(assistant);
     }
 }
