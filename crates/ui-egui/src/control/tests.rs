@@ -513,3 +513,25 @@ fn quit_commits_the_focused_fields_draft_before_asking() {
     host_close(&mut h);
     assert!(h.state().quit_requested && prompt(h.state()).is_none(), "the answered quit is not asked about again");
 }
+
+/// Text typed right after the assistant pane opens lands in its request line, first letter included.
+#[test]
+fn text_typed_after_the_assistant_pane_opens_keeps_its_first_letter() {
+    let mut a = app();
+    let settings = craft_assist::AssistSettings::from_json(
+        r#"{"version":1,"enabled":true,"active":"x","connections":[{"id":"x","label":"Local model","kind":"open_ai_compatible","endpoint":"http://127.0.0.1:11434/v1","model":"m","needs_key":false}]}"#,
+    )
+    .unwrap();
+    a.assist.set_assistant(craft_assist::Assistant::with_https(settings, std::sync::Arc::new(craft_assist::MemoryKeys::default())));
+    let mut h = harness(a);
+    let ctx = h.ctx.clone();
+    h.state_mut().canvas.focus_page(&ctx);
+    frames(&mut h, 4);
+    // As the person does it: with the page focused, the key command opens the pane.
+    h.state_mut().run("view.assistantPane", json!({"value": true})).unwrap();
+    frames(&mut h, 4);
+    send(&mut h, "ui.type", json!({"text": "Привіт світ"}));
+    frames(&mut h, 4);
+    assert_eq!(body_text(h.state()), "", "nothing typed reaches the document");
+    assert_eq!(h.state().assist.request_text(), "Привіт світ");
+}

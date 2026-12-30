@@ -23,6 +23,8 @@ pub struct AssistState {
     consent: Option<Ask>,
     /// The pass the pane was last drawn in, to focus the request line when it opens.
     last_pass: u64,
+    /// The egui pass in which the pane opened: the request line asks for focus in every call of it.
+    focus_pass: u64,
     /// The egui pass the pane body last ran in, and how many times in it.
     body_pass: u64,
     body_calls: u8,
@@ -33,6 +35,11 @@ pub struct AssistState {
 }
 
 impl AssistState {
+    #[cfg(test)]
+    pub(crate) fn request_text(&self) -> &str {
+        &self.panel.prompt.text
+    }
+
     /// Uses `assistant` instead of the person's saved one (tests).
     #[cfg(test)]
     pub(crate) fn set_assistant(&mut self, assistant: Assistant) {
@@ -150,16 +157,28 @@ pub(crate) fn settings_section(app: &mut WordApp, ui: &mut egui::Ui) {
         return;
     }
     // The page may be measured and drawn in one egui pass; the section's plain egui widgets would
-    // claim the same ids twice, so each call in a pass gets its own scope (as in `pane`).
-    let pass = ui.ctx().cumulative_pass_nr();
-    let call = if app.assist.settings_pass == pass { app.assist.settings_calls + 1 } else { 0 };
-    app.assist.settings_pass = pass;
-    app.assist.settings_calls = call;
+    // claim the same ids twice, so each measuring call gets its own scope (as in `pane`).
+    let call = scope_call(ui, &mut app.assist.settings_pass, &mut app.assist.settings_calls);
     let AssistState { section, assistant: Some(assistant), .. } = &mut app.assist else { return };
     let changed = ui.push_id(("assistant-settings", call), |ui| section.show(ui, &look, assistant)).inner;
     if changed {
         save(assistant);
     }
+}
+
+/// The id scope of this call. The host measures a body (sizing passes, possibly several, and only
+/// in the first passes after it opens) before it draws it; the measuring calls take numbers from
+/// 1 up in the egui pass, and the drawing call is always 0. The drawn widgets keep their ids from
+/// one pass to the next, so a focused field stays focused (the first letter typed is not lost).
+fn scope_call(ui: &egui::Ui, pass_seen: &mut u64, calls: &mut u8) -> u8 {
+    if !ui.is_sizing_pass() {
+        return 0;
+    }
+    let pass = ui.ctx().cumulative_pass_nr();
+    let call = if *pass_seen == pass { calls.saturating_add(1) } else { 1 };
+    *pass_seen = pass;
+    *calls = call;
+    call
 }
 
 /// The assistant's pane: the conversation, the proposal and the request line.
@@ -169,12 +188,8 @@ pub(crate) fn pane(app: &mut WordApp, ui: &mut egui::Ui) {
     // keeps the two passes' widget ids apart.
     craft::ui::layout_components::Stack::new().fill_width().show(ui, |ui, _| {
         // The assistant's parts are plain egui widgets, which take their ids from their place:
-        // the pass that measures and the pass that draws would claim the same ones. The call's
-        // number in this egui pass keeps them apart, and the drawn call is always the same one.
-        let pass = ui.ctx().cumulative_pass_nr();
-        let call = if app.assist.body_pass == pass { app.assist.body_calls + 1 } else { 0 };
-        app.assist.body_pass = pass;
-        app.assist.body_calls = call;
+        // the calls that measure and the one that draws would claim the same ones.
+        let call = scope_call(ui, &mut app.assist.body_pass, &mut app.assist.body_calls);
         ui.push_id(("assistant-pane", call), |ui| {
             themed(ui);
             pane_body(app, ui);
@@ -186,8 +201,13 @@ fn pane_body(app: &mut WordApp, ui: &mut egui::Ui) {
     let look = Look { tr: &tr, palette: palette(ui) };
     let pass = ui.ctx().cumulative_pass_nr();
     if app.assist.last_pass + 1 < pass {
-        app.assist.panel.prompt.focus();
+        app.assist.focus_pass = pass;
         app.assist.chips_for = None;
+    }
+    // The pane host measures the body and then draws it in the same pass, and a focus request is
+    // used up by the first call: ask again in the second, or the drawn field never gets it.
+    if app.assist.focus_pass == pass {
+        app.assist.panel.prompt.focus();
     }
     app.assist.last_pass = pass;
     if app.assist.assistant().is_none() {
