@@ -60,7 +60,7 @@ chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 craft = { workspace = true, features = ["dialogs", "update"] }
 # Tinta Office: Options > Agents adds this app's MCP server to Claude's settings (`agents/connect.rs`).
 # Its own rev: the crate needs nothing from the craft-libs line the other crates pin.
-craft-agent-connect = { git = "https://github.com/StDenis1980/craft-libs", rev = "c5e710d84613d3749529a55b604d1961c7946f36" }
+craft-agent-connect = { git = "https://github.com/StDenis1980/craft-libs", rev = "b0df340c3ff60b9c8ac2b70e1d58dfa815458e9c" }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 # The browser clock (`SystemTime::now()`/`Instant::now()` panic on wasm32).
