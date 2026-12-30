@@ -1,4 +1,4 @@
-//! Tinta Office: the "What's new in Preview 5" window. The desktop app turns it on with its
+//! Tinta Office: the "What's new in Preview 6" window. The desktop app turns it on with its
 //! settings folder ([`enable`]); it then opens by itself once, the first time this release starts
 //! (a small file in that folder remembers it, [`SEEN_FILE`]), and again whenever the What's new
 //! command asks ([`request`]). Close, Esc or a click outside closes it. Without [`enable`]
@@ -17,7 +17,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use egui::{Align, Color32, CornerRadius, FontId, Frame, Id, Layout, Margin, RichText, Sense, Stroke, pos2, vec2};
 
 /// The release this list describes. A later release's list opens by itself once again.
-pub const RELEASE: &str = "preview-5";
+pub const RELEASE: &str = "preview-6";
 /// In the settings folder: the release whose list already opened by itself.
 pub const SEEN_FILE: &str = "tinta-whats-new.txt";
 /// The app the list is about.
@@ -329,19 +329,20 @@ fn base(lang: &str) -> String {
 const EN: List = List {
     intro: "A test version: work on copies of your documents.",
     items: &[
-        ("New interface foundation", "The ribbon, dialogs and panes now run on the original project's new shared interface framework."),
+        ("Long documents", "Typing in documents of hundreds of pages is faster: Texto lays out again only what your edit changes."),
         (
-            "Page layout",
-            "Table rows split across pages stay inside the page, newspaper columns keep a paragraph's last lines together, and no empty page appears before a new section.",
+            "Fonts",
+            "About twenty more free font families. If a document lacks a font that Google Fonts has, Texto offers to download it, only when you press the button.",
         ),
+        ("Typing", "Quotation marks follow the language of the text, a sentence after ¿ or ¡ starts with a capital, and in Catalan l.l becomes l·l."),
+        ("Text frames", "Text now flows around frames in old documents and forms."),
+        ("Photos", "Phone photos are inserted the right way up."),
+        ("Brazilian Portuguese", "Spelling for Brazilian Portuguese is in the extra dictionary pack."),
         (
-            "Copy and paste",
-            "Tables keep their structure; a table pasted into a cell adds rows or fills the cells; text boxes and frames copy too; pictures fit the cell or column they go in.",
+            "Keyboard shortcuts and settings",
+            "Change any keyboard shortcut in the settings, and save all your settings to a file to bring them back after a reinstall or on another computer.",
         ),
-        ("Shapes", "Format Shape has Line and Layout settings for shapes and text boxes."),
-        ("Spelling", "Separate custom dictionary files (custom.dic) can be used."),
-        ("PDF export", "Tracked changes keep their colours in the PDF."),
-        ("Typing", "After Backspace, what you type keeps the formatting of the deleted character."),
+        ("Cleaner look", "Buttons without outlines, more room between controls and new app icons."),
     ],
 };
 
@@ -349,22 +350,20 @@ const EN: List = List {
 const ES: List = List {
     intro: "Versión de prueba: úsela con copias de sus documentos.",
     items: &[
+        ("Documentos largos", "Escribir en documentos de cientos de páginas es más rápido: Texto solo vuelve a maquetar lo que cambia su edición."),
         (
-            "Nueva base de la interfaz",
-            "La cinta de opciones, los cuadros de diálogo y los paneles funcionan ahora sobre el nuevo marco de interfaz compartido del proyecto original.",
+            "Fuentes",
+            "Una veintena de familias tipográficas libres más. Si a un documento le falta una fuente que está en Google Fonts, Texto ofrece descargarla, solo cuando usted pulsa el botón.",
         ),
+        ("Escritura", "Las comillas siguen el idioma del texto, la frase tras ¿ o ¡ empieza con mayúscula y, en catalán, l.l se convierte en l·l."),
+        ("Marcos de texto", "El texto rodea ahora los marcos de los documentos y formularios antiguos."),
+        ("Fotos", "Las fotos del móvil se insertan con la orientación correcta."),
+        ("Portugués de Brasil", "La ortografía del portugués de Brasil está en el paquete de diccionarios adicionales."),
         (
-            "Diseño de página",
-            "Las filas de tabla divididas entre páginas no se salen de la página, las columnas de periódico mantienen juntas las últimas líneas de un párrafo y ya no aparece una página vacía antes de una sección nueva.",
+            "Atajos de teclado y ajustes",
+            "Cambie cualquier atajo de teclado en los ajustes y guarde toda su configuración en un archivo para recuperarla tras reinstalar o en otro equipo.",
         ),
-        (
-            "Copiar y pegar",
-            "Las tablas conservan su estructura; una tabla pegada en una celda añade filas o rellena las celdas; también se copian cuadros de texto y marcos; las imágenes se ajustan a la celda o columna donde van.",
-        ),
-        ("Formas", "Formato de forma tiene ajustes de Línea y Diseño para formas y cuadros de texto."),
-        ("Ortografía", "Se pueden usar archivos de diccionario personalizado sueltos (custom.dic)."),
-        ("Exportar a PDF", "Los cambios marcados conservan sus colores en el PDF."),
-        ("Escritura", "Tras Retroceso, lo que escribe conserva el formato del carácter borrado."),
+        ("Aspecto más limpio", "Botones sin contorno, más espacio entre los controles y nuevos iconos de la aplicación."),
     ],
 };
 
@@ -372,23 +371,27 @@ const ES: List = List {
 const UK: List = List {
     intro: "Тестова версія: працюйте з копіями документів.",
     items: &[
-        ("Нова основа інтерфейсу", "Стрічка, діалоги й панелі тепер працюють на новому спільному інтерфейсному каркасі оригінального проєкту."),
+        ("Довгі документи", "Введення в документах на сотні сторінок стало швидшим: Texto перекомпоновує лише те, що змінила ваша правка."),
         (
-            "Розмітка сторінок",
-            "Рядки таблиці, розділені між сторінками, не виходять за межі сторінки, газетні колонки тримають разом останні рядки абзацу, а перед новим розділом більше не з'являється порожня сторінка.",
+            "Шрифти",
+            "Ще близько двадцяти вільних шрифтових родин. Якщо документу бракує шрифту, який є в Google Fonts, Texto пропонує завантажити його, але лише коли ви натиснете кнопку.",
         ),
         (
-            "Копіювання і вставлення",
-            "Таблиці зберігають структуру; таблиця, вставлена в клітинку, додає рядки або заповнює клітинки; копіюються й текстові поля та рамки; малюнки підлаштовуються під клітинку чи колонку, куди їх вставлено.",
+            "Введення",
+            "Лапки відповідають мові тексту, речення після ¿ або ¡ починається з великої літери, а в каталонській l.l перетворюється на l·l.",
         ),
-        ("Фігури", "У форматі фігури є параметри лінії й макета для фігур і текстових полів."),
-        ("Правопис", "Можна підключати окремі файли власного словника (custom.dic)."),
-        ("Експорт у PDF", "Виправлення зберігають свої кольори в PDF."),
-        ("Введення", "Після Backspace введений текст зберігає форматування видаленого символу."),
+        ("Текстові рамки", "Текст тепер обтікає рамки у старих документах і формах."),
+        ("Фото", "Фото з телефона вставляються в правильному положенні."),
+        ("Бразильська португальська", "Перевірка правопису бразильською португальською є в додатковому пакеті словників."),
+        (
+            "Клавіші й налаштування",
+            "Змінюйте будь-яке комбінацію клавіш у налаштуваннях і зберігайте всі налаштування у файл, щоб повернути їх після перевстановлення чи на іншому комп'ютері.",
+        ),
+        ("Чистіший вигляд", "Кнопки без обведення, більше простору між елементами й нові значки застосунку."),
     ],
 };
 
-pub const TITLE: &str = "What's new in Preview 5";
+pub const TITLE: &str = "What's new in Preview 6";
 pub const CLOSE: &str = "Close";
 /// The command's name in menus and on buttons.
 pub const MENU: &str = "What's new";
@@ -414,19 +417,19 @@ pub fn tr(lang: &str, text: &'static str) -> &'static str {
 
 /// Each language's translations, in the order of [`STRINGS`].
 const TRANSLATIONS: &[(&str, [&str; 3])] = &[
-    ("es", ["Novedades de la vista previa 5", "Cerrar", "Novedades"]),
-    ("ca", ["Novetats de la vista prèvia 5", "Tanca", "Novetats"]),
-    ("gl", ["Novidades da vista previa 5", "Pechar", "Novidades"]),
-    ("eu", ["5. aurrebistako berrikuntzak", "Itxi", "Berrikuntzak"]),
-    ("uk", ["Що нового в попередній версії 5", "Закрити", "Що нового"]),
-    ("it", ["Novità dell'anteprima 5", "Chiudi", "Novità"]),
-    ("fr", ["Nouveautés de la préversion 5", "Fermer", "Nouveautés"]),
-    ("de", ["Neu in Vorschau 5", "Schließen", "Neuigkeiten"]),
-    ("pl", ["Co nowego w wersji zapoznawczej 5", "Zamknij", "Co nowego"]),
-    ("ro", ["Noutăți în versiunea de previzualizare 5", "Închide", "Noutăți"]),
-    ("cs", ["Novinky v náhledové verzi 5", "Zavřít", "Novinky"]),
-    ("lt", ["Kas naujo 5-ojoje peržiūros versijoje", "Uždaryti", "Kas naujo"]),
-    ("pt-pt", ["Novidades da versão de antevisão 5", "Fechar", "Novidades"]),
+    ("es", ["Novedades de la vista previa 6", "Cerrar", "Novedades"]),
+    ("ca", ["Novetats de la vista prèvia 6", "Tanca", "Novetats"]),
+    ("gl", ["Novidades da vista previa 6", "Pechar", "Novidades"]),
+    ("eu", ["6. aurrebistako berrikuntzak", "Itxi", "Berrikuntzak"]),
+    ("uk", ["Що нового в попередній версії 6", "Закрити", "Що нового"]),
+    ("it", ["Novità dell'anteprima 6", "Chiudi", "Novità"]),
+    ("fr", ["Nouveautés de la préversion 6", "Fermer", "Nouveautés"]),
+    ("de", ["Neu in Vorschau 6", "Schließen", "Neuigkeiten"]),
+    ("pl", ["Co nowego w wersji zapoznawczej 6", "Zamknij", "Co nowego"]),
+    ("ro", ["Noutăți în versiunea de previzualizare 6", "Închide", "Noutăți"]),
+    ("cs", ["Novinky v náhledové verzi 6", "Zavřít", "Novinky"]),
+    ("lt", ["Kas naujo 6-ojoje peržiūros versijoje", "Uždaryti", "Kas naujo"]),
+    ("pt-pt", ["Novidades da versão de antevisão 6", "Fechar", "Novidades"]),
 ];
 
 #[cfg(test)]
@@ -460,7 +463,7 @@ mod tests {
         assert!(remember(&dir));
         assert!(seen(&dir));
         // An older release's mark: the new list is due again.
-        assert!(std::fs::write(dir.join(SEEN_FILE), "preview-4").is_ok());
+        assert!(std::fs::write(dir.join(SEEN_FILE), "preview-5").is_ok());
         assert!(!seen(&dir));
         let _ = std::fs::remove_dir_all(&dir);
     }
