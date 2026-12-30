@@ -69,7 +69,12 @@ fn quote_marks(lang: Option<&str>) -> [&'static str; 4] {
     let primary = tag.split('-').next().unwrap_or_default();
     match primary {
         "de" if tag.starts_with("de-ch") || tag.starts_with("de-li") => ["\u{AB}", "\u{BB}", "\u{2039}", "\u{203A}"],
-        "de" | "cs" | "sk" => ["\u{201E}", "\u{201C}", "\u{201A}", "\u{2018}"],
+        "de" | "cs" | "sk" | "sl" | "hr" | "sr" | "bg" | "lt" | "lv" | "et" => ["\u{201E}", "\u{201C}", "\u{201A}", "\u{2018}"],
+        "ro" => ["\u{201E}", "\u{201D}", "\u{AB}", "\u{BB}"],
+        "hu" => ["\u{201E}", "\u{201D}", "\u{BB}", "\u{AB}"],
+        "sv" | "fi" => ["\u{201D}", "\u{201D}", "\u{2019}", "\u{2019}"],
+        "da" => ["\u{BB}", "\u{AB}", "\u{203A}", "\u{2039}"],
+        "nb" | "nn" | "no" => ["\u{AB}", "\u{BB}", "\u{2018}", "\u{2019}"],
         "pl" => ["\u{201E}", "\u{201D}", "\u{201A}", "\u{2019}"],
         "fr" => ["\u{AB}", "\u{BB}", "\u{2039}", "\u{203A}"],
         "ru" | "uk" | "be" => ["\u{AB}", "\u{BB}", "\u{201E}", "\u{201C}"],
