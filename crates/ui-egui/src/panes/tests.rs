@@ -1274,3 +1274,43 @@ fn middle_clicking_a_style_in_styles_pane_applies_nothing() {
     h.run_steps(3);
     assert_eq!(style_at_caret(h.state()), "Heading1", "primary click applies the style");
 }
+
+#[test]
+fn the_assistant_pane_opens_by_command_and_says_when_the_assistant_is_off() {
+    use egui_kittest::kittest::Queryable;
+
+    let mut app = crate::WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Hello")), crate::Services::default());
+    // Not the person's own saved settings: the assistant starts off.
+    app.assist.set_assistant(craft_assist::Assistant::with_https(
+        craft_assist::AssistSettings::default(),
+        std::sync::Arc::new(craft_assist::MemoryKeys::default()),
+    ));
+    assert!(!app.session.view.assistant_pane);
+    app.run("view.assistantPane", serde_json::json!({"value": true})).unwrap();
+    let h = pane_harness(app);
+    assert!(h.state().session.view.assistant_pane);
+    h.get_by_label_contains("The built-in assistant is off");
+}
+
+#[test]
+fn the_assistant_has_its_own_key_that_no_other_command_uses() {
+    let app = crate::WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::default()), crate::Services::default());
+    let keys: Vec<_> = app.session.registry.all().iter().filter(|c| c.shortcut.split(" / ").any(|k| k == "Mod+Shift+I")).map(|c| c.id).collect();
+    assert_eq!(keys, ["view.assistantPane"]);
+}
+
+#[test]
+fn the_assistant_pane_shows_the_request_line_and_where_text_goes() {
+    use egui_kittest::kittest::Queryable;
+
+    let mut app = crate::WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Hello")), crate::Services::default());
+    let settings = craft_assist::AssistSettings::from_json(
+        r#"{"version":1,"enabled":true,"active":"x","connections":[{"id":"x","label":"Local model","kind":"open_ai_compatible","endpoint":"http://127.0.0.1:11434/v1","model":"m","needs_key":false}]}"#,
+    )
+    .unwrap();
+    app.assist.set_assistant(craft_assist::Assistant::with_https(settings, std::sync::Arc::new(craft_assist::MemoryKeys::default())));
+    app.run("view.assistantPane", serde_json::json!({"value": true})).unwrap();
+    let h = pane_harness(app);
+    h.get_by_label_contains("Ask the assistant");
+    h.get_by_label_contains("Local");
+}

@@ -48,6 +48,8 @@ pub const TABLE: &[(&str, Class)] = &[
     ("pdf", Class::Layer(3)),
     ("engine", Class::Layer(4)),
     ("mcp", Class::Layer(5)),
+    // The built-in assistant's adapter: drives the MCP tools on a copy of the document.
+    ("assist", Class::Layer(5)),
     ("zotero", Class::Layer(5)),
     ("ui-egui", Class::Layer(6)),
     ("testkit", Class::Testkit),
@@ -59,8 +61,8 @@ pub const TABLE: &[(&str, Class)] = &[
 ];
 
 /// Explicit orderings *within* a layer (earlier may be used by later):
-/// in L1 `fonts` may use `doc`, and in L2 `formats` uses `docx`.
-pub const INTRA_LAYER_ORDER: &[&[&str]] = &[&["doc", "fonts"], &["docx", "formats"]];
+/// in L1 `fonts` may use `doc`, in L2 `formats` uses `docx`, and in L5 `assist` uses `mcp`.
+pub const INTRA_LAYER_ORDER: &[&[&str]] = &[&["doc", "fonts"], &["docx", "formats"], &["mcp", "assist"]];
 
 fn intra_layer_allowed(from: &str, to: &str) -> bool {
     let (from, to) = (short_name(from), short_name(to));
