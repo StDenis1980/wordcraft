@@ -134,6 +134,12 @@ pub struct WordDraft {
     base_id: u64,
     /// No allowlist could be built: `execute` and `batch` are refused.
     closed: bool,
+    /// A search for the text to change found nothing: nothing is written until a selection
+    /// succeeds, so the new text does not land at the caret, somewhere else in the document.
+    lost_selection: bool,
+    /// The tools' titles in the person's language (the step list shows them); English where a
+    /// title has no translation.
+    titles: std::collections::BTreeMap<String, String>,
     /// The empty folder the copy's file access is confined to; removed with the copy.
     sandbox: Option<std::path::PathBuf>,
 }
@@ -166,7 +172,32 @@ impl WordDraft {
             .ok();
         let closed = allowed.is_none();
         head = head.with_command_allowlist(allowed.map(std::sync::Arc::new));
-        Self { head, base: live.doc.clone(), base_rev: live.rev(), base_id: live.document_id(), closed, sandbox }
+        Self {
+            head,
+            base: live.doc.clone(),
+            base_rev: live.rev(),
+            base_id: live.document_id(),
+            closed,
+            lost_selection: false,
+            titles: Default::default(),
+            sandbox,
+        }
+    }
+
+    /// Shows the tools' titles through `tr`.
+    #[must_use]
+    pub fn translated(mut self, tr: &dyn Fn(&str) -> String) -> Self {
+        if let Value::Array(all) = tool_definitions() {
+            for def in all {
+                if let (Some(name), Some(title)) = (def["name"].as_str(), def["title"].as_str()) {
+                    self.titles.insert(name.to_string(), tr(title));
+                }
+            }
+        }
+        for title in ["Replace selected text", "Selected text"] {
+            self.titles.insert(title.to_string(), tr(title));
+        }
+        self
     }
 
     /// The edited copy.
@@ -194,6 +225,30 @@ impl WordDraft {
         let s = &mut self.head.session;
         (std::mem::replace(&mut s.doc, Document::new()), std::mem::take(&mut s.sel))
     }
+}
+
+/// Whether a call can write: typing, replacing, a table, or any command that is not a selection
+/// or a read.
+fn writes_text(name: &str, args: &Value) -> bool {
+    let reads = |c: &str| c.starts_with("select.") || c.starts_with("document.");
+    match name {
+        "type_text" | "replace_selection" | "insert_table" => true,
+        "execute" => args["command"].as_str().is_none_or(|c| !reads(c)),
+        "batch" => args["commands"].as_array().is_none_or(|all| all.iter().any(|c| c["command"].as_str().is_none_or(|c| !reads(c)))),
+        _ => false,
+    }
+}
+
+/// `text` without one pair of quotes around it (straight or curly), as a model often writes a
+/// word it was asked to find.
+fn unquote(text: &str) -> &str {
+    let t = text.trim();
+    for (open, close) in [('\'', '\''), ('"', '"'), ('\u{2018}', '\u{2019}'), ('\u{201c}', '\u{201d}'), ('`', '`')] {
+        if let Some(inner) = t.strip_prefix(open).and_then(|r| r.strip_suffix(close)) {
+            return inner;
+        }
+    }
+    t
 }
 
 /// `schema` without the `doc` property: the assistant has one document.
@@ -240,10 +295,40 @@ impl Tools for WordDraft {
             json!({"type": "object", "properties": {}}),
             Effect::ReadOnly,
         ));
+        for def in &mut out {
+            let name = def["name"].as_str().unwrap_or("").to_string();
+            let english = def["title"].as_str().unwrap_or("").to_string();
+            if let Some(t) = self.titles.get(&name).or_else(|| self.titles.get(&english)).filter(|t| !t.is_empty()) {
+                def["title"] = json!(t);
+            }
+        }
         out
     }
 
     fn call(&mut self, name: &str, args: &Value) -> Value {
+        let writes = writes_text(name, args);
+        if writes && self.lost_selection {
+            return json!({"content": [{"type": "text", "text": "Nothing was changed: the text to change was not found, so there is no place to write. Select the right text first, or tell the person it is not in the document."}], "isError": true});
+        }
+        let selects = name == "select_text" || (matches!(name, "execute") && args["command"].as_str().is_some_and(|c| c.starts_with("select.")));
+        let mut reply = self.call_tool(name, args);
+        if name == "select_text" && reply["isError"] == true {
+            // A model often puts the word in quotes: try it without them.
+            if let Some(plain) = args["text"].as_str().map(unquote).filter(|t| !t.is_empty() && Some(*t) != args["text"].as_str()) {
+                let mut again = args.clone();
+                again["text"] = json!(plain);
+                reply = self.call_tool(name, &again);
+            }
+        }
+        if selects {
+            self.lost_selection = reply["isError"] == true && name == "select_text";
+        }
+        reply
+    }
+}
+
+impl WordDraft {
+    fn call_tool(&mut self, name: &str, args: &Value) -> Value {
         let refuse = |m: &str| json!({"content": [{"type": "text", "text": m}], "isError": true});
         if !OFFERED.contains(&name) {
             return refuse("this tool is not available to the assistant");
@@ -254,6 +339,12 @@ impl Tools for WordDraft {
         let mut args = args.clone();
         if let Some(o) = args.as_object_mut() {
             o.remove("doc");
+        }
+        // A small model often writes a line break as the two characters `\n`: make it the break.
+        let breaks = |t: &&str| !t.contains('\n') && (t.contains("\\n") || t.contains("\\t"));
+        if let Some(t) = args.get("text").and_then(Value::as_str).filter(breaks).filter(|_| matches!(name, "type_text" | "replace_selection")) {
+            let fixed = t.replace("\\r\\n", "\n").replace("\\n", "\n").replace("\\t", "\t");
+            args["text"] = json!(fixed);
         }
         if name == "get_selection" {
             use wordcraft_mcp::Backend;

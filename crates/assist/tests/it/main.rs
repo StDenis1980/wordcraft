@@ -143,3 +143,75 @@ fn a_command_outside_the_list_is_refused() {
     assert_eq!(batch["isError"], true, "{batch}");
     assert_eq!(text(draft.session()), "Keep me.");
 }
+
+#[test]
+fn nothing_is_written_after_the_text_to_change_was_not_found() {
+    // The caret is in the empty third paragraph, as after typing two lines and Enter.
+    let mut live = session("First\nSecond\n");
+    let mut draft = WordWorkspace::new(&mut live, &tr).draft().unwrap();
+    let lost = draft.call("select_text", &serde_json::json!({"text": "Missing"}));
+    assert_eq!(lost["isError"], true, "{lost}");
+    for (tool, args) in [
+        ("type_text", serde_json::json!({"text": "Last"})),
+        ("replace_selection", serde_json::json!({"text": "Last"})),
+        ("execute", serde_json::json!({"command": "text.insert", "params": {"text": "Last"}})),
+        ("batch", serde_json::json!({"commands": [{"command": "text.insert", "params": {"text": "Last"}}]})),
+    ] {
+        let reply = draft.call(tool, &args);
+        assert_eq!(reply["isError"], true, "{tool}: {reply}");
+    }
+    assert_eq!(text(draft.session()), "First\nSecond\n", "nothing was written");
+    // A search that succeeds makes writing possible again.
+    let found = draft.call("select_text", &serde_json::json!({"text": "Second"}));
+    assert_eq!(found["isError"], false, "{found}");
+    let wrote = draft.call("replace_selection", &serde_json::json!({"text": "Last"}));
+    assert_eq!(wrote["isError"], false, "{wrote}");
+    assert_eq!(text(draft.session()), "First\nLast\n");
+}
+
+#[test]
+fn a_word_the_model_put_in_quotes_is_still_found() {
+    let mut live = session("First\nSecond\n");
+    let mut draft = WordWorkspace::new(&mut live, &tr).draft().unwrap();
+    for quoted in ["'Second'", "\"Second\"", "\u{2018}Second\u{2019}"] {
+        let reply = draft.call("select_text", &serde_json::json!({"text": quoted}));
+        assert_eq!(reply["isError"], false, "{quoted}: {reply}");
+    }
+}
+
+#[test]
+fn a_line_break_written_as_backslash_n_becomes_a_break() {
+    let mut live = session("First\n");
+    let mut draft = WordWorkspace::new(&mut live, &tr).draft().unwrap();
+    draft.call("select_text", &serde_json::json!({"text": "First"}));
+    // The two characters `\n`, twice, as a small model writes them.
+    let reply = draft.call("replace_selection", &serde_json::json!({"text": "Dear Maria,\\n\\nthank you"}));
+    assert_eq!(reply["isError"], false, "{reply}");
+    let after = text(draft.session());
+    assert!(!after.contains('\\'), "no literal backslash reaches the document: {after:?}");
+    assert!(after.starts_with("Dear Maria,\n"), "{after:?}");
+    assert!(after.contains("thank you"), "{after:?}");
+}
+
+#[test]
+fn a_proposal_that_adds_paragraphs_says_which_ones_without_plural_slips() {
+    use wordcraft_assist::describe_changes;
+    let before = session("One\nTwo\nThree").doc.clone();
+    let say = |text: &str| describe_changes(&before, &session(text).doc, &tr).into_iter().map(|c| c.summary).collect::<Vec<_>>().join(" | ");
+    // One paragraph (block 3) became three.
+    let grown = say("One\nTwo\nA\nB\nC");
+    assert!(!grown.contains("1 "), "no `1 blocks` or `1 paragraphs`: {grown}");
+    assert!(grown.contains('3'), "names the paragraph: {grown}");
+    let one_more = say("One\nTwo\nThree\nFour");
+    assert!(!one_more.contains("1 paragraphs"), "{one_more}");
+}
+
+#[test]
+fn the_tools_are_listed_with_titles_in_the_persons_language() {
+    let mut live = session("Hi");
+    let es = |s: &str| if s == "Select text" { "Seleccionar texto".to_string() } else { s.to_string() };
+    let mut draft = WordWorkspace::new(&mut live, &es).draft().unwrap();
+    let titles: Vec<String> = draft.list().iter().filter_map(|d| d["title"].as_str().map(str::to_string)).collect();
+    assert!(titles.iter().any(|t| t == "Seleccionar texto"), "{titles:?}");
+    assert!(titles.iter().any(|t| t == "Type text" || t == "Replace selected text"), "untranslated titles stay English: {titles:?}");
+}
