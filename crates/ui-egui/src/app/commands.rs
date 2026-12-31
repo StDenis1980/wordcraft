@@ -1722,6 +1722,7 @@ pub(crate) fn works_without_document(id: &str) -> bool {
             // Tinta Office settings: the first-start question about error reports shows over
             // the Start screen, before any document is open.
             | "tools.errorReports"
+            | "tools.updateCheck"
             | "review.suggestWords"
             | "review.suggestWordsAuto"
     ) || id.starts_with("help.")

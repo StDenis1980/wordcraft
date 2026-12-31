@@ -321,7 +321,7 @@ mod tests {
         "uiScale",
         "updateFieldsBeforePrint",
     ];
-    const REVIEWED_EDITING: [&str; 24] = [
+    const REVIEWED_EDITING: [&str; 25] = [
         "autocorrect",
         "checkSpelling",
         "countNotes",
@@ -345,6 +345,7 @@ mod tests {
         "region",
         "skipBlankListParagraphs",
         "textSmoothing",
+        "tintaUpdates",
         "typingReplacesSelection",
     ];
 

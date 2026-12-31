@@ -38,6 +38,7 @@ pub mod tinta_reports;
 pub mod tinta_risk;
 pub mod tinta_suggest;
 pub mod tinta_templates;
+pub mod tinta_updates;
 pub(crate) mod view;
 
 use std::collections::HashMap;

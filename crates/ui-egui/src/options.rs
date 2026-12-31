@@ -291,6 +291,7 @@ impl<'a> OptionsModel<'a> {
                 ("general.showCommunity", Bool(ui.show_discord)),
                 ("general.fontDownloadNotice", Bool(ui.font_download_notice)),
                 ("general.startScreen", Bool(ui.start_screen)),
+                ("general.tintaUpdates", Bool(prefs.tinta_updates.at_start)),
                 ("general.initials", Text(String::new())),
             ],
             "display" => vec![
@@ -422,6 +423,17 @@ impl PreferencesModel for OptionsModel<'_> {
                 GroupSpec::new(
                     Some(tl!(crate::tinta_reports_ui::SECTION)),
                     vec![custom("general.tintaReports", tl!(crate::tinta_reports_ui::SECTION)).visible(crate::tinta_reports_ui::available(app))],
+                ),
+                // Tinta Office: the check for a new version at start; the web build has none.
+                GroupSpec::new(
+                    Some(tl!(crate::tinta_updates::SECTION)),
+                    vec![b(
+                        "general.tintaUpdates",
+                        tl!(crate::tinta_updates::AT_START),
+                        app.session.prefs.tinta_updates.at_start,
+                    )
+                    .help(tl!(crate::tinta_updates::NOTE))
+                    .visible(cfg!(not(target_arch = "wasm32")))],
                 ),
             ],
         )
@@ -737,6 +749,7 @@ impl PreferencesModel for OptionsModel<'_> {
             ("general.fontDownloadNotice", Bool(v)) => self.app.ui.font_download_notice = v,
             ("general.darkPage", Bool(v)) => self.run("view.darkMode", json!({"value": v})),
             ("general.startScreen", Bool(v)) => self.run("ui.startScreen", json!({"value": v})),
+            ("general.tintaUpdates", Bool(v)) => self.run("tools.updateCheck", json!({"value": v})),
             ("general.userName", Text(t)) => {
                 if !wordcraft_engine::cmd::protect::enforced(&self.app.session.doc) {
                     self.app.session.author = t;

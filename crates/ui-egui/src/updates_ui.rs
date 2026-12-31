@@ -16,7 +16,14 @@ pub fn update_app() -> &'static craft::update::app::App {
         }
         // A rebranded build without a GitHub repository has no releases to check: the empty repo
         // makes every check fail, so nothing is ever downloaded from the release's.
-        craft::update::app::App { name: brand::NAME, repo: brand::github_repo().unwrap_or(""), former_ids: &[], former_names: &[], ..release }
+        craft::update::app::App {
+            name: brand::NAME,
+            repo: brand::github_repo().unwrap_or(""),
+            former_ids: &[],
+            former_names: &[],
+            developer: brand::PUBLISHER.unwrap_or(release.developer),
+            ..release
+        }
     })
 }
 
@@ -34,6 +41,12 @@ pub(crate) struct Runtime {
     /// The desktop app turns the check at start on; tests and the web build leave it off.
     #[cfg(not(target_arch = "wasm32"))]
     startup_check: bool,
+    /// The prompt was on screen since the start.
+    #[cfg(not(target_arch = "wasm32"))]
+    offered: bool,
+    /// See [`crate::tinta_updates::download_only`].
+    #[cfg(not(target_arch = "wasm32"))]
+    download_only: bool,
     /// An installed update closed its progress dialog: the calls of [`tick`] left before the app
     /// asks to quit. Cancelling a quit meanwhile drops it ([`Runtime::drop_pending_quit`]).
     #[cfg(not(target_arch = "wasm32"))]
@@ -50,9 +63,13 @@ impl Default for Runtime {
     fn default() -> Self {
         Self {
             #[cfg(not(target_arch = "wasm32"))]
-            updater: Updater::new(update_app(), env!("CARGO_PKG_VERSION")).with_translator(translate),
+            updater: crate::tinta_updates::with_check(Updater::new(update_app(), env!("CARGO_PKG_VERSION")).with_translator(translate)),
             #[cfg(not(target_arch = "wasm32"))]
             startup_check: false,
+            #[cfg(not(target_arch = "wasm32"))]
+            offered: false,
+            #[cfg(not(target_arch = "wasm32"))]
+            download_only: false,
             #[cfg(not(target_arch = "wasm32"))]
             quit_in: None,
             #[cfg(not(target_arch = "wasm32"))]
@@ -169,8 +186,12 @@ pub(crate) fn tick(app: &mut WordApp, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let rt = &mut app.updates_rt;
-        if rt.startup_check {
-            rt.updater.check_at_start();
+        if std::mem::take(&mut rt.startup_check) {
+            if app.session.prefs.tinta_updates.due(craft::update::now()) {
+                rt.updater.check_at_start();
+            } else {
+                rt.updater.read_last_update();
+            }
         }
         rt.updater.tick(ctx);
         match rt.quit_in.take() {
@@ -195,8 +216,14 @@ pub(crate) fn run(app: &mut WordApp) {
         // An update starts, and a ready one asks the app to close, only while no work is unsaved.
         let can_start = !(app.session.dirty || app.save_unconfirmed() || app.printing.busy() || crate::panes::has_comment_drafts(app));
         let action = app.updates_rt.updater.run(&mut app.dialog_host, can_start);
+        let rt = &mut app.updates_rt;
+        crate::tinta_updates::download_only(&mut app.dialog_host, &rt.updater, update_app(), &mut rt.download_only);
         handle_action(app, action);
         sync_check_dialog(app, can_start);
+        // Offered now: the next offer by itself comes a day later.
+        if app.dialog_host.is_open::<UpdatePromptDialog>() && !std::mem::replace(&mut app.updates_rt.offered, true) {
+            app.session.prefs.tinta_updates.last_offer = craft::update::now();
+        }
     }
     #[cfg(target_arch = "wasm32")]
     let _ = app;
@@ -207,7 +234,7 @@ fn handle_action(app: &mut WordApp, action: Action) {
     match action {
         Action::OpenUrl(url) => {
             if let Some(ctx) = &app.ctx {
-                ctx.open_url(egui::OpenUrl::new_tab(url));
+                ctx.open_url(egui::OpenUrl::new_tab(crate::tinta_updates::download_url(url, crate::i18n::current().code())));
             }
         }
         Action::Close => {
@@ -278,7 +305,7 @@ fn sync_check_dialog(app: &mut WordApp, can_start: bool) {
         return;
     }
     if !host.is_open::<UpdateCheckDialog>() {
-        host.open(UpdateCheckDialog::new(env!("CARGO_PKG_VERSION")));
+        host.open(crate::tinta_updates::check_dialog());
     }
     if let Some(dialog) = host.get_mut::<UpdateCheckDialog>() {
         dialog.set_status(status);
