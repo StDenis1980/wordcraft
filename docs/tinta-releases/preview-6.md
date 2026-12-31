@@ -21,6 +21,8 @@ Novedades:
 
 Limitaciones conocidas: En documentos complejos los saltos de página pueden caer en un lugar distinto que en Word.
 
+**Actualizar en Windows:** hay dos instaladores, el normal (para todos los usuarios) y el que no necesita permisos de administrador (`windows-user`). Use el mismo tipo que la otra vez. Si cambia de tipo, desinstale antes la versión anterior: si no, quedan las dos y los documentos pueden abrirse con la antigua.
+
 ## Українська
 
 **Tinta Texto — попередня версія 6.** Тестова версія: працюйте з копіями документів.
@@ -33,10 +35,12 @@ Limitaciones conocidas: En documentos complejos los saltos de página pueden cae
 - **Текстові рамки:** Текст тепер обтікає рамки у старих документах і формах.
 - **Фото:** Фото з телефона вставляються в правильному положенні.
 - **Бразильська португальська:** Перевірка правопису бразильською португальською є в додатковому пакеті словників.
-- **Клавіші й налаштування:** Змінюйте будь-яке комбінацію клавіш у налаштуваннях і зберігайте всі налаштування у файл, щоб повернути їх після перевстановлення чи на іншому комп'ютері.
+- **Клавіші й налаштування:** Змінюйте будь-яку комбінацію клавіш у налаштуваннях і зберігайте всі налаштування у файл, щоб повернути їх після перевстановлення чи на іншому комп'ютері.
 - **Чистіший вигляд:** Кнопки без обведення, більше простору між елементами й нові значки застосунку.
 
 Відомі обмеження: У складних документах сторінки можуть розриватися не там, де у Word.
+
+**Оновлення у Windows:** є два інсталятори: звичайний (для всіх користувачів) і той, якому не потрібні права адміністратора (`windows-user`). Беріть того самого типу, що й минулого разу. Якщо змінюєте тип, спершу видаліть попередню версію, інакше залишаться обидві й документи можуть відкриватися у старій.
 
 ## English
 
@@ -54,3 +58,5 @@ What's new:
 - **Cleaner look:** Buttons without outlines, more room between controls and new app icons.
 
 Known limitations: Pages may break in a different place than in Word in complex documents.
+
+**Updating on Windows:** there are two installers, the normal one (for all users) and one that needs no administrator rights (`windows-user`). Use the same kind as last time. If you switch, uninstall the previous version first: otherwise both stay, and documents may open in the old one.
