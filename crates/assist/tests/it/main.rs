@@ -215,3 +215,21 @@ fn the_tools_are_listed_with_titles_in_the_persons_language() {
     assert!(titles.iter().any(|t| t == "Seleccionar texto"), "{titles:?}");
     assert!(titles.iter().any(|t| t == "Type text" || t == "Replace selected text"), "untranslated titles stay English: {titles:?}");
 }
+
+#[test]
+fn backslashes_in_paths_and_code_are_left_as_typed() {
+    for typed in [r"C:\new\test", r"see C:\new\table.txt, then", r#"printf("hi\n");"#, r"a\\n b", r"tab\tstop"] {
+        let mut live = session("First\n");
+        let mut draft = WordWorkspace::new(&mut live, &tr).draft().unwrap();
+        draft.call("select_text", &serde_json::json!({"text": "First"}));
+        let reply = draft.call("replace_selection", &serde_json::json!({"text": typed}));
+        assert_eq!(reply["isError"], false, "{typed}: {reply}");
+        assert!(text(draft.session()).starts_with(typed), "{typed} changed to {:?}", text(draft.session()));
+    }
+    // Prose with the break written as `\n` after a sentence still gets its break.
+    let mut live = session("First\n");
+    let mut draft = WordWorkspace::new(&mut live, &tr).draft().unwrap();
+    draft.call("select_text", &serde_json::json!({"text": "First"}));
+    draft.call("replace_selection", &serde_json::json!({"text": r"Thanks.\nBye"}));
+    assert!(text(draft.session()).starts_with("Thanks.\nBye"), "{:?}", text(draft.session()));
+}

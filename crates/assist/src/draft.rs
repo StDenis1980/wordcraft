@@ -239,6 +239,16 @@ fn writes_text(name: &str, args: &Value) -> bool {
     }
 }
 
+/// Whether `text` is prose whose line breaks a model wrote as the two characters `\n`: no real
+/// line break, and either a doubled `\n\n` or a `\n` right after sentence punctuation. A Windows
+/// path (`C:\new\test`), code or text with a doubled backslash is left as typed.
+fn escaped_breaks(text: &str) -> bool {
+    if text.contains('\n') || text.contains("\\\\") || text.contains(":\\") {
+        return false;
+    }
+    text.contains("\\n\\n") || [".\\n", "!\\n", "?\\n", ",\\n", ";\\n"].iter().any(|p| text.contains(p))
+}
+
 /// `text` without one pair of quotes around it (straight or curly), as a model often writes a
 /// word it was asked to find.
 fn unquote(text: &str) -> &str {
@@ -341,8 +351,9 @@ impl WordDraft {
             o.remove("doc");
         }
         // A small model often writes a line break as the two characters `\n`: make it the break.
-        let breaks = |t: &&str| !t.contains('\n') && (t.contains("\\n") || t.contains("\\t"));
-        if let Some(t) = args.get("text").and_then(Value::as_str).filter(breaks).filter(|_| matches!(name, "type_text" | "replace_selection")) {
+        if let Some(t) =
+            args.get("text").and_then(Value::as_str).filter(|t| escaped_breaks(t)).filter(|_| matches!(name, "type_text" | "replace_selection"))
+        {
             let fixed = t.replace("\\r\\n", "\n").replace("\\n", "\n").replace("\\t", "\t");
             args["text"] = json!(fixed);
         }
