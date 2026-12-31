@@ -12,10 +12,12 @@ Novedades:
 
 - **Documentos largos:** Escribir en documentos de cientos de páginas es más rápido: Texto solo vuelve a maquetar lo que cambia su edición.
 - **Fuentes:** Una veintena de familias tipográficas libres más. Si a un documento le falta una fuente que está en Google Fonts, Texto ofrece descargarla, solo cuando usted pulsa el botón.
-- **Escritura:** Las comillas siguen el idioma del texto, la frase tras ¿ o ¡ empieza con mayúscula y, en catalán, l.l se convierte en l·l.
+- **Escritura:** Las comillas siguen el idioma del texto, ahora en más idiomas; la frase tras ¿ o ¡ empieza con mayúscula y, en catalán, l.l se convierte en l·l.
 - **Marcos de texto:** El texto rodea ahora los marcos de los documentos y formularios antiguos.
 - **Fotos:** Las fotos del móvil se insertan con la orientación correcta.
 - **Portugués de Brasil:** La ortografía del portugués de Brasil está en el paquete de diccionarios adicionales.
+- **Asistente de IA (experimental):** Está desactivado hasta que usted lo active. Pida un cambio en el documento abierto: primero ve el resultado y luego lo acepta o lo rechaza. Funciona con su propia clave de un proveedor o con un modelo en su equipo.
+- **Claude y Cursor:** Conecte Claude o Cursor a Tinta Texto con un botón en los ajustes, sin editar archivos a mano.
 - **Atajos de teclado y ajustes:** Cambie cualquier atajo de teclado en los ajustes y guarde toda su configuración en un archivo para recuperarla tras reinstalar o en otro equipo.
 - **Aspecto más limpio:** Botones sin contorno, más espacio entre los controles y nuevos iconos de la aplicación.
 
@@ -31,10 +33,12 @@ Limitaciones conocidas: En documentos complejos los saltos de página pueden cae
 
 - **Довгі документи:** Введення в документах на сотні сторінок стало швидшим: Texto перекомпоновує лише те, що змінила ваша правка.
 - **Шрифти:** Ще близько двадцяти вільних шрифтових родин. Якщо документу бракує шрифту, який є в Google Fonts, Texto пропонує завантажити його, але лише коли ви натиснете кнопку.
-- **Введення:** Лапки відповідають мові тексту, речення після ¿ або ¡ починається з великої літери, а в каталонській l.l перетворюється на l·l.
+- **Введення:** Лапки відповідають мові тексту, тепер у більшій кількості мов; речення після ¿ або ¡ починається з великої літери, а в каталонській l.l перетворюється на l·l.
 - **Текстові рамки:** Текст тепер обтікає рамки у старих документах і формах.
 - **Фото:** Фото з телефона вставляються в правильному положенні.
 - **Бразильська португальська:** Перевірка правопису бразильською португальською є в додатковому пакеті словників.
+- **ШІ-помічник (експериментальний):** Вимкнений, доки ви його не ввімкнете. Попросіть про зміну у відкритому документі: спершу ви бачите результат, а потім приймаєте чи відхиляєте його. Працює з вашим ключем постачальника або з моделлю на вашому комп'ютері.
+- **Claude і Cursor:** Під'єднуйте Claude чи Cursor до Tinta Texto кнопкою в налаштуваннях, не редагуючи файлів вручну.
 - **Клавіші й налаштування:** Змінюйте будь-яку комбінацію клавіш у налаштуваннях і зберігайте всі налаштування у файл, щоб повернути їх після перевстановлення чи на іншому комп'ютері.
 - **Чистіший вигляд:** Кнопки без обведення, більше простору між елементами й нові значки застосунку.
 
@@ -50,10 +54,12 @@ What's new:
 
 - **Long documents:** Typing in documents of hundreds of pages is faster: Texto lays out again only what your edit changes.
 - **Fonts:** About twenty more free font families. If a document lacks a font that Google Fonts has, Texto offers to download it, only when you press the button.
-- **Typing:** Quotation marks follow the language of the text, a sentence after ¿ or ¡ starts with a capital, and in Catalan l.l becomes l·l.
+- **Typing:** Quotation marks follow the language of the text, now in more languages; a sentence after ¿ or ¡ starts with a capital, and in Catalan l.l becomes l·l.
 - **Text frames:** Text now flows around frames in old documents and forms.
 - **Photos:** Phone photos are inserted the right way up.
 - **Brazilian Portuguese:** Spelling for Brazilian Portuguese is in the extra dictionary pack.
+- **AI assistant (experimental):** Off until you turn it on. Ask for a change in the open document: you see the result first, then accept or reject it. It works with your own provider key or a model on your computer.
+- **Claude and Cursor:** Connect Claude or Cursor to Tinta Texto with a button in the settings, without editing files by hand.
 - **Keyboard shortcuts and settings:** Change any keyboard shortcut in the settings, and save all your settings to a file to bring them back after a reinstall or on another computer.
 - **Cleaner look:** Buttons without outlines, more room between controls and new app icons.
 
