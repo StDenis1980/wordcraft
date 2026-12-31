@@ -189,6 +189,10 @@ pub(crate) fn page(app: &mut WordApp, ui: &mut egui::Ui) -> bool {
     if !mcp_flag {
         consent_rows(&mut next.connect_agents, ui, &status);
     }
+    if let Some(agents) = &app.agents {
+        let folders = app.ui.integrations.agents.folders_with(agents.default_folder.as_deref());
+        connect::section(ui, &folders, connect::cli_beside_app().as_deref());
+    }
     let mut draft = SettingsDraft::default();
     if draft.replace(&serde_json::json!({ PAGE: next.agents })).is_ok() {
         let out = AgentsPage::new(PAGE, &mut draft, &status).mcp_flag(mcp_flag).show(ui);
@@ -247,6 +251,8 @@ fn consent_rows(on: &mut bool, ui: &mut egui::Ui, status: &AgentLinkStatus) {
         Text::new(words.listening.fill(&[("port", &port.to_string())])).show(ui);
     }
 }
+
+mod connect;
 
 #[cfg(test)]
 #[path = "agents/tests.rs"]

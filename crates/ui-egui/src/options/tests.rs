@@ -1082,3 +1082,26 @@ fn interface_size_steps_from_auto_percent() {
     let stepped = h.state().ui.interface_size.percent().expect("stepping from Auto should set a manual percent");
     assert!(stepped > 51, "stepping up from Auto should start from Auto size, got {stepped}%");
 }
+
+/// The Agents page is drawn by the host, so the search only sees the words the page lists: the
+/// built-in assistant must be among them, and its heading is drawn once.
+#[test]
+fn the_agents_page_is_found_by_searching_for_the_assistant_and_names_it_once() {
+    use egui_kittest::kittest::Queryable;
+    let mut a = app();
+    assert!(
+        OptionsModel::new(&mut a, 1.0, true).pages().iter().any(|p| p.id == "agents" && p.keywords.contains("assistant")),
+        "a search for the assistant lists the Agents page"
+    );
+    a.run("ui.backstage", json!({"value": true, "page": "options", "pane": "agents"})).unwrap();
+    let mut h = crate::test_harness::builder().build_ui_state(
+        |ui, app: &mut WordApp| {
+            let ctx = ui.ctx().clone();
+            app.logic(&ctx);
+            app.ui(ui);
+        },
+        a,
+    );
+    options_frames(&mut h, 3);
+    assert_eq!(h.query_all_by_label_contains("Built-in assistant").count(), 1, "one heading, not a second one for the mark");
+}

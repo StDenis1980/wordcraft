@@ -45,7 +45,7 @@ craft-ssip = { git = "https://github.com/StDenis1980/craft-libs", rev = "22fcebc
 wordcraft-engine = { path = "crates/engine" }
 wordcraft-mcp = { path = "crates/mcp" }
 wordcraft-assist = { path = "crates/assist" }
-craft-assist-ui = { git = "https://github.com/StDenis1980/craft-libs", rev = "f8783bd33a1996700b8d589805bfabf9c060fdb6", version = "=0.1.0" }
+craft-assist-ui = { git = "https://github.com/StDenis1980/craft-libs", rev = "3755d8e17501333f1936535458b1b2ee37f432d6", version = "=0.1.0" }
 wordcraft-zotero = { path = "crates/zotero" }
 wordcraft-control-key = { path = "crates/control-key" }
 wordcraft-ui-egui = { path = "crates/ui-egui" }
@@ -104,7 +104,7 @@ craft-pdf = { git = "https://github.com/StDenis1980/craft-libs", rev = "22fcebca
 craft-wordmodel = { git = "https://github.com/StDenis1980/craft-libs", rev = "22fcebcaee2c369a0b6fa15f31bba7f3dd2171c2", version = "=0.1.0" }
 craft-docx = { git = "https://github.com/StDenis1980/craft-libs", rev = "22fcebcaee2c369a0b6fa15f31bba7f3dd2171c2", version = "=0.1.0" }
 craft-mcp-server = { git = "https://github.com/StDenis1980/craft-libs", rev = "22fcebcaee2c369a0b6fa15f31bba7f3dd2171c2", version = "=0.1.0" }
-craft-assist = { git = "https://github.com/StDenis1980/craft-libs", rev = "f8783bd33a1996700b8d589805bfabf9c060fdb6", version = "=0.1.0" }
+craft-assist = { git = "https://github.com/StDenis1980/craft-libs", rev = "3755d8e17501333f1936535458b1b2ee37f432d6", version = "=0.1.0" }
 craft-rtf = { git = "https://github.com/StDenis1980/craft-libs", rev = "22fcebcaee2c369a0b6fa15f31bba7f3dd2171c2", version = "=0.1.0", features = ["doc"] }
 craft-doc-binary = { git = "https://github.com/StDenis1980/craft-libs", rev = "22fcebcaee2c369a0b6fa15f31bba7f3dd2171c2", version = "=0.1.0" }
 craft-flow = { git = "https://github.com/StDenis1980/craft-libs", rev = "22fcebcaee2c369a0b6fa15f31bba7f3dd2171c2", version = "=0.1.0" }
