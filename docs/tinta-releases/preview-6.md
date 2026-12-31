@@ -25,6 +25,8 @@ Limitaciones conocidas: En documentos complejos los saltos de página pueden cae
 
 **Actualizar en Windows:** hay dos instaladores, el normal (para todos los usuarios) y el que no necesita permisos de administrador (`windows-user`). Use el mismo tipo que la otra vez. Si cambia de tipo, desinstale antes la versión anterior: si no, quedan las dos y los documentos pueden abrirse con la antigua.
 
+**Actualizar en Linux:** si la vista previa 5 le ofrece esta versión con los botones «Actualizar y reiniciar» (o «Update and Restart») y «Descargar», elija «Descargar» e instale el paquete como la primera vez.
+
 ## Українська
 
 **Tinta Texto — попередня версія 6.** Тестова версія: працюйте з копіями документів.
@@ -46,6 +48,8 @@ Limitaciones conocidas: En documentos complejos los saltos de página pueden cae
 
 **Оновлення у Windows:** є два інсталятори: звичайний (для всіх користувачів) і той, якому не потрібні права адміністратора (`windows-user`). Беріть того самого типу, що й минулого разу. Якщо змінюєте тип, спершу видаліть попередню версію, інакше залишаться обидві й документи можуть відкриватися у старій.
 
+**Оновлення в Linux:** якщо попередня версія 5 пропонує цю версію з кнопками «Оновити й перезапустити» (або «Update and Restart») та «Завантажити», виберіть «Завантажити» і встановіть пакет так само, як уперше.
+
 ## English
 
 **Tinta Texto — Preview 6.** A test version: work on copies of your documents.
@@ -66,3 +70,5 @@ What's new:
 Known limitations: Pages may break in a different place than in Word in complex documents.
 
 **Updating on Windows:** there are two installers, the normal one (for all users) and one that needs no administrator rights (`windows-user`). Use the same kind as last time. If you switch, uninstall the previous version first: otherwise both stay, and documents may open in the old one.
+
+**Updating on Linux:** if Preview 5 offers this version with the buttons “Update and Restart” and “Download”, choose “Download” and install the package as you did the first time.
