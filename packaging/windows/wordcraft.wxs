@@ -224,6 +224,14 @@
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\wordcraft.exe\SupportedTypes" Name=".odt" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Tinta Office\Tinta Texto\Capabilities\FileAssociations" Name=".odt" Value="TintaTexto.OpenDocumentText" Type="string" />
 
+        <ProgId Id="TintaTexto.OpenDocumentTemplate" Description="OpenDocument Text Template" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\TintaTexto.OpenDocumentTemplate\DefaultIcon" Value="[#FileIcon_ott]" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\SystemFileAssociations\.ott\DefaultIcon" Value="[#FileIcon_ott]" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\TintaTexto.OpenDocumentTemplate\shell\open\command" Value="&quot;[#WordcraftExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.ott\OpenWithProgids" Name="TintaTexto.OpenDocumentTemplate" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\wordcraft.exe\SupportedTypes" Name=".ott" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Tinta Office\Tinta Texto\Capabilities\FileAssociations" Name=".ott" Value="TintaTexto.OpenDocumentTemplate" Type="string" />
+
         <ProgId Id="TintaTexto.Markdown" Description="Markdown Document" />
         <RegistryValue Root="HKMU" Key="Software\Classes\TintaTexto.Markdown\DefaultIcon" Value="[#FileIcon_md]" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\SystemFileAssociations\.md\DefaultIcon" Value="[#FileIcon_md]" Type="string" />
@@ -269,6 +277,9 @@
       </Component>
       <Component Id="FileIconComponent_odt">
         <File Id="FileIcon_odt" Source="$(var.BinDir)\icons\odt.ico" KeyPath="yes" />
+      </Component>
+      <Component Id="FileIconComponent_ott">
+        <File Id="FileIcon_ott" Source="$(var.BinDir)\icons\ott.ico" KeyPath="yes" />
       </Component>
       <Component Id="FileIconComponent_md">
         <File Id="FileIcon_md" Source="$(var.BinDir)\icons\md.ico" KeyPath="yes" />

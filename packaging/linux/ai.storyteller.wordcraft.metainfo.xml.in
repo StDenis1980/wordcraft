@@ -60,6 +60,7 @@
     <mediatype>application/msword</mediatype>
     <mediatype>application/msword-template</mediatype>
     <mediatype>application/vnd.oasis.opendocument.text</mediatype>
+    <mediatype>application/vnd.oasis.opendocument.text-template</mediatype>
     <mediatype>application/rtf</mediatype>
   </provides>
   <content_rating type="oars-1.1"/>

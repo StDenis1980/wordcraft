@@ -187,6 +187,20 @@
     </dict>
     <dict>
       <key>CFBundleTypeName</key>
+      <string>OpenDocument Text Template</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>CFBundleTypeIconFile</key>
+      <string>ott</string>
+      <key>LSItemContentTypes</key>
+      <array><string>org.oasis-open.opendocument.text-template</string></array>
+      <key>CFBundleTypeExtensions</key>
+      <array><string>ott</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
       <string>Rich Text Document</string>
       <key>CFBundleTypeRole</key>
       <string>Editor</string>
