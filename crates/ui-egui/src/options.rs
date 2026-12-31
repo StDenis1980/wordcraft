@@ -714,7 +714,10 @@ impl PreferencesModel for OptionsModel<'_> {
         ));
         let advanced = page_of("advanced", tl!("Advanced"), groups);
 
-        let agents = PageSpec::custom("agents", tl!("Agents"));
+        // The page is drawn by the host, so the search cannot see its controls: the built-in assistant's
+        // words go in as the page's search text.
+        let agents =
+            PageSpec::custom("agents", tl!("Agents")).keywords("assistant AI built-in model provider API key local cloud connection experimental");
         vec![general, display, proofing, save, language, accessibility, advanced, agents]
     }
 

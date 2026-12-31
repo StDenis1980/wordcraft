@@ -40,7 +40,7 @@ impl Workspace for WordWorkspace<'_> {
     type Draft = WordDraft;
 
     fn draft(&mut self) -> Result<WordDraft, String> {
-        Ok(WordDraft::new(self.session))
+        Ok(WordDraft::new(self.session).translated(self.tr))
     }
 
     fn changes(&mut self, draft: &mut WordDraft) -> Vec<Change> {
