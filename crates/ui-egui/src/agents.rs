@@ -184,9 +184,14 @@ pub(crate) fn page(app: &mut WordApp, ui: &mut egui::Ui) -> bool {
         Some(_) => ui.ctx().data_mut(|d| d.remove::<u64>(refused_id)),
         None => {}
     }
+    crate::assistant::settings_section(app, ui);
     let mut next = app.ui.integrations.clone();
     if !mcp_flag {
         consent_rows(&mut next.connect_agents, ui, &status);
+    }
+    if let Some(agents) = &app.agents {
+        let folders = app.ui.integrations.agents.folders_with(agents.default_folder.as_deref());
+        connect::section(ui, &folders, connect::cli_beside_app().as_deref());
     }
     let mut draft = SettingsDraft::default();
     if draft.replace(&serde_json::json!({ PAGE: next.agents })).is_ok() {
@@ -246,6 +251,8 @@ fn consent_rows(on: &mut bool, ui: &mut egui::Ui, status: &AgentLinkStatus) {
         Text::new(words.listening.fill(&[("port", &port.to_string())])).show(ui);
     }
 }
+
+mod connect;
 
 #[cfg(test)]
 #[path = "agents/tests.rs"]

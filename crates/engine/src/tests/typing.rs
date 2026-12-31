@@ -6365,6 +6365,13 @@ fn smart_quotes_follow_the_documents_language() {
     assert_eq!(typed_in("cs-CZ", keys), "Say „a ‚b‘ c“ ok");
     assert_eq!(typed_in("pl-PL", keys), "Say „a ‚b’ c” ok");
     assert_eq!(typed_in("fr-FR", keys), "Say «a ‹b› c» ok");
+    // Languages with their own marks: Lithuanian like German, Romanian „ ” with « » inside,
+    // Hungarian „ ” with » « inside, Swedish ” ”, Danish » «.
+    assert_eq!(typed_in("lt-LT", keys), "Say „a ‚b‘ c“ ok");
+    assert_eq!(typed_in("ro-RO", keys), "Say „a «b» c” ok");
+    assert_eq!(typed_in("hu-HU", keys), "Say „a »b« c” ok");
+    assert_eq!(typed_in("sv-SE", keys), "Say ”a ’b’ c” ok");
+    assert_eq!(typed_in("da-DK", keys), "Say »a ›b‹ c« ok");
     assert_eq!(typed_in("de-CH", keys), "Say «a ‹b› c» ok");
     for lang in ["ru-RU", "uk-UA"] {
         assert_eq!(typed_in(lang, keys), "Say «a „b“ c» ok", "{lang}");

@@ -146,6 +146,7 @@ impl WordApp {
     pub(crate) fn swap_window(&mut self, w: &mut WindowUi) {
         let WordApp {
             // App-wide.
+            assist: _,
             // A close operation walks every window's documents, so it outlives a window swap.
             closing: _,
             session: _,

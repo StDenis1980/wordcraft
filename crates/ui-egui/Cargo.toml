@@ -25,6 +25,10 @@ craft-zip = { workspace = true }
 craft-fonts-build = { git = "https://github.com/StDenis1980/craft-libs", rev = "4d5b4c267f38a029bbf6e81320d05ad22ee4787f" }
 wordcraft-geom = { workspace = true, features = ["image"] }
 wordcraft-doc = { workspace = true }
+# The built-in assistant: its adapter, the core and its egui parts (panel, prompt bar, settings section).
+wordcraft-assist = { workspace = true }
+craft-assist = { workspace = true }
+craft-assist-ui = { workspace = true }
 wordcraft-fonts = { workspace = true }
 wordcraft-layout = { workspace = true }
 wordcraft-render = { workspace = true }
@@ -55,9 +59,15 @@ zbus = "=5.19.2"
 
 # Comment times in the user's own time zone (`local_time.rs`); the web app asks the browser.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# The assistant's key goes to the system keychain (Windows Credential Manager, macOS Keychain,
+# Secret Service), never to the settings file; the web build has no keychain.
+craft-assist = { workspace = true, features = ["keyring"] }
 chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 # The native file dialogs (rfd) and the self-updater (ureq, ring) do not build for wasm32.
 craft = { workspace = true, features = ["dialogs", "update"] }
+# Tinta Office: Options > Agents adds this app's MCP server to Claude's settings (`agents/connect.rs`).
+# Its own rev: the crate needs nothing from the craft-libs line the other crates pin.
+craft-agent-connect = { git = "https://github.com/StDenis1980/craft-libs", rev = "b0df340c3ff60b9c8ac2b70e1d58dfa815458e9c" }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 # The browser clock (`SystemTime::now()`/`Instant::now()` panic on wasm32).
