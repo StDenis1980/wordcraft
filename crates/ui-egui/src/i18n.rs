@@ -48,7 +48,7 @@ include!(concat!(env!("OUT_DIR"), "/craft_i18n.rs"));
 /// a locale is parsed on its first lookup.
 static I18N: LazyLock<std::sync::Arc<I18n>> = LazyLock::new(|| {
     let offered: Vec<&str> = LANGUAGES.iter().map(|l| l.code).collect();
-    let (i18n, problems) = I18n::new(tinta_catalogs(), &offered);
+    let (i18n, problems) = I18n::new(crate::tinta_updates::with_words(tinta_catalogs()), &offered);
     problems.iter().for_each(|p| log::warn!("interface catalogs: {p}"));
     std::sync::Arc::new(i18n)
 });

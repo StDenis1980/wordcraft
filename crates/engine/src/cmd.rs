@@ -89,6 +89,7 @@ pub fn registry() -> Registry {
     v.extend(review::specs());
     v.extend(crate::tinta_suggest::specs());
     v.extend(crate::tinta_reports::specs());
+    v.extend(crate::tinta_updates::specs());
     v.extend(file::specs());
     v.extend(options::specs());
     v.extend(packs::specs());
