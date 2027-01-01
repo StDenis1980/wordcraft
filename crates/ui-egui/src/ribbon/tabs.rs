@@ -116,9 +116,10 @@ pub fn has_smart_art_selected(s: &wordcraft_engine::Session) -> bool {
     wordcraft_engine::cmd::smart_art::selected_smart_art(s).is_some()
 }
 
-/// Whether the selection is a chart WordCraft can edit (so Chart Design is shown).
+/// Whether the selection is a chart WordCraft can edit, or one from a file whose title, legend and
+/// data labels it can change (so Chart Design is shown).
 pub fn has_chart_selected(s: &wordcraft_engine::Session) -> bool {
-    wordcraft_engine::cmd::chart::selected_chart(s).is_some()
+    wordcraft_engine::cmd::chart::selected_chart_view(s).is_some()
 }
 
 /// Contextual tabs for the current selection (pure, tested).

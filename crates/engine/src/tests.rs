@@ -12,6 +12,7 @@ use wordcraft_doc::{Pos, StoryRef};
 use crate::{Session, cmd};
 
 mod bidi;
+mod chart_from_word;
 mod clear_formatting;
 mod documents;
 mod find_apostrophes;

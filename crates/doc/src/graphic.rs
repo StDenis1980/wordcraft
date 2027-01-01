@@ -38,8 +38,9 @@ pub struct Graphic {
 }
 
 /// What an object read from a file needs to be written back as it was: its own markup in the
-/// source format and the package parts that markup refers to. Never edited; WordCraft only moves
-/// and resizes the object around it. The parts themselves (bytes, content type and their own
+/// source format and the package parts that markup refers to. The markup itself is not edited;
+/// WordCraft moves and resizes the object around it, and a chart's part is replaced by a changed
+/// copy under a new name. The parts themselves (bytes, content type and their own
 /// relationships) are kept in [`crate::Document::passthrough`] under their part names.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Embedded {

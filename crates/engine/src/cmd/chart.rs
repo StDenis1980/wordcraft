@@ -4,7 +4,8 @@
 //! A chart is an inline [`InlineObject::Graphic`] whose graphic keeps its model
 //! ([`ChartSpec`]); it is drawn by the same code that draws charts read from files, and saved as
 //! a chart part with its data in it (see `wordcraft_docx::chart_xml`). Charts made by other
-//! programs are shown as they are; the chart commands only edit charts with a model.
+//! programs are shown as they are; the chart commands edit the data and type of charts with a
+//! model only. A chart from a file takes a new title, legend and data labels in its own markup.
 
 use std::sync::Arc;
 
@@ -91,6 +92,15 @@ pub fn specs() -> Vec<CommandSpec> {
                 None => None,
                 Some(_) => return Err(CmdError::Params("`text`: a string, or null for no title".into())),
             };
+            if foreign(s).is_some() {
+                return patch_foreign(s, move |l| {
+                    wordcraft_docx::ChartPatch::Title(match &text {
+                        Some(t) => t.clone(),
+                        None if l.title.is_some() => None,
+                        None => Some("Chart Title".into()),
+                    })
+                });
+            }
             edit(s, move |c| {
                 c.title = match &text {
                     Some(t) => t.clone(),
@@ -102,13 +112,22 @@ pub fn specs() -> Vec<CommandSpec> {
             })
         })
         .params(r#"{"text"?: string|null} (no text: switch the title on or off)"#)
-        .when(has_chart),
+        .when(has_any_chart),
         CommandSpec::new("chart.legend", "Legend", "Chart Design › Chart Layouts › Add Chart Element", |s, v| {
             let pos = match p::str(v, "pos").or_else(|| p::str(v, "position")) {
                 Some(id) if id.eq_ignore_ascii_case("none") => Some(None),
                 Some(id) => Some(Some(LegendPos::from_id(id).ok_or_else(|| CmdError::Params("`pos`: right|left|top|bottom|none".into()))?)),
                 None => None,
             };
+            if foreign(s).is_some() {
+                return patch_foreign(s, move |l| {
+                    wordcraft_docx::ChartPatch::Legend(match pos {
+                        Some(p) => p,
+                        None if l.legend.is_some() => None,
+                        None => Some(LegendPos::Bottom),
+                    })
+                });
+            }
             edit(s, move |c| {
                 c.legend = match pos {
                     Some(p) => p,
@@ -119,9 +138,12 @@ pub fn specs() -> Vec<CommandSpec> {
             })
         })
         .params(r#"{"pos"?: "right|left|top|bottom|none"} (no pos: switch the legend on or off)"#)
-        .when(has_chart),
+        .when(has_any_chart),
         CommandSpec::new("chart.dataLabels", "Data Labels", "Chart Design › Chart Layouts › Add Chart Element", |s, v| {
             let on = p::bool(v, "on").or_else(|| p::bool(v, "value"));
+            if foreign(s).is_some() {
+                return patch_foreign(s, move |l| wordcraft_docx::ChartPatch::DataLabels(on.unwrap_or(!l.data_labels)));
+            }
             edit(s, move |c| {
                 c.data_labels = on.unwrap_or(!c.data_labels);
                 // The chart's setting replaces each series' own.
@@ -132,7 +154,7 @@ pub fn specs() -> Vec<CommandSpec> {
             })
         })
         .params(r#"{"on"?: bool} (no value: switch the data labels on or off)"#)
-        .when(has_chart),
+        .when(has_any_chart),
     ]
 }
 
@@ -144,11 +166,42 @@ pub fn selected_chart(s: &Session) -> Option<Arc<ChartSpec>> {
     }
 }
 
+/// Charts WordCraft made, and charts from a file whose title, legend and data labels are changed
+/// in their own markup ([`patch_foreign`]).
+/// What Chart Design shows of the selected chart: the title, legend and data labels it has now
+/// (a chart from a file has them in its own markup) and whether its data and type can be
+/// changed (only those WordCraft made).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ChartView {
+    pub title: Option<String>,
+    pub legend: Option<LegendPos>,
+    pub data_labels: bool,
+    pub from_file: bool,
+}
+
+/// The selected chart as [`ChartView`], whichever way it was made.
+pub fn selected_chart_view(s: &Session) -> Option<ChartView> {
+    if let Some(c) = selected_chart(s) {
+        return Some(ChartView { title: c.title.clone(), legend: c.legend, data_labels: c.data_labels, from_file: false });
+    }
+    let source = foreign(s)?;
+    let l = wordcraft_docx::chart_look(&s.doc.passthrough, &source)?;
+    Some(ChartView { title: l.title, legend: l.legend, data_labels: l.data_labels, from_file: true })
+}
+
+fn has_any_chart(s: &Session) -> Option<&'static str> {
+    match selected(s) {
+        Some((_, InlineObject::Graphic { graphic, .. })) if graphic.chart.is_some() => None,
+        Some((_, InlineObject::Graphic { graphic, .. })) if graphic.kind == GraphicKind::Chart && graphic.source.is_some() => None,
+        _ => has_chart(s),
+    }
+}
+
 fn has_chart(s: &Session) -> Option<&'static str> {
     match selected(s) {
         Some((_, InlineObject::Graphic { graphic, .. })) if graphic.chart.is_some() => None,
         Some((_, InlineObject::Graphic { graphic, .. })) if graphic.kind == GraphicKind::Chart => {
-            Some("this chart was made in another program: WordCraft shows it but can't edit it")
+            Some("this chart was made in another program: WordCraft can change its title, legend and data labels, but not its data or type yet")
         }
         _ => Some("select a chart first"),
     }
@@ -212,6 +265,35 @@ fn insert(s: &mut Session, v: &Value) -> CmdResult {
     let end = s.doc.insert_object(&at, obj, &props)?;
     s.sel = Selection { anchor: at, focus: end };
     Ok(out)
+}
+
+/// The kept markup of the selected chart when it was read from a file (it has no model).
+fn foreign(s: &Session) -> Option<Arc<wordcraft_doc::graphic::Embedded>> {
+    match selected(s) {
+        Some((_, InlineObject::Graphic { graphic, .. })) if graphic.chart.is_none() && graphic.kind == GraphicKind::Chart => graphic.source.clone(),
+        _ => None,
+    }
+}
+
+/// Change the selected chart that came from a file: `f` takes what the chart shows now and says
+/// the change. It is made in the chart's own markup, so its fills, fonts and workbook stay.
+fn patch_foreign(s: &mut Session, f: impl FnOnce(&wordcraft_docx::ChartLook) -> wordcraft_docx::ChartPatch) -> CmdResult {
+    let (pos, obj) = selected(s).ok_or_else(|| CmdError::Disabled("select a chart first".into()))?;
+    let InlineObject::Graphic { w, h, graphic, .. } = obj else { return Err(CmdError::Disabled("select a chart first".into())) };
+    let source = graphic.source.clone().ok_or_else(|| CmdError::Disabled("this chart can't be edited".into()))?;
+    let look = wordcraft_docx::chart_look(&s.doc.passthrough, &source).ok_or_else(|| CmdError::Disabled("this chart can't be edited".into()))?;
+    let patch = f(&look);
+    let theme = s.doc.settings.theme_colors.clone();
+    let (next_source, items) = wordcraft_docx::patch_embedded_chart(&mut s.doc.passthrough, &source, &patch, &theme, (w, h))
+        .ok_or_else(|| CmdError::Disabled("this chart can't be edited".into()))?;
+    let after = wordcraft_docx::chart_look(&s.doc.passthrough, &next_source).unwrap_or(look);
+    let next = Arc::new(Graphic { source: Some(Arc::new(next_source)), items, ..(*graphic).clone() });
+    let para = s.doc.para_mut(pos.story, &pos.path)?;
+    if let Some(InlineObject::Graphic { graphic, .. }) = para.object_at_mut(pos.off) {
+        *graphic = next;
+    }
+    para.touch();
+    Ok(json!({"chart": {"title": after.title, "legend": after.legend, "dataLabels": after.data_labels, "fromFile": true}}))
 }
 
 /// Change the selected chart's model with `f`, then draw it again at its size.
