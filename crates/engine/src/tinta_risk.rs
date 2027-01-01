@@ -88,6 +88,7 @@ const NETWORK: &[&str] = &[
     "review.suggestWordsAuto",
     "review.suggestedWords",
     "tools.errorReports",
+    "tools.updateCheck",
 ];
 
 /// Commands that print.

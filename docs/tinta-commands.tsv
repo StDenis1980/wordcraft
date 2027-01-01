@@ -639,6 +639,7 @@ tools.macros	reads_document,runs_commands
 tools.recordMacro	reads_document
 tools.search	reads_document
 tools.templates	reads_document
+tools.updateCheck	changes_document,network,reads_document
 tools.updateStyles	changes_document,reads_disk,reads_document
 view.accessibilityPane	ui_only
 view.altTextPane	ui_only

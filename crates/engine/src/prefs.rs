@@ -91,6 +91,9 @@ pub struct Prefs {
     /// ([`crate::tinta_reports`]).
     #[serde(deserialize_with = "crate::tinta_reports::lenient")]
     pub tinta_reports: crate::tinta_reports::ReportsPrefs,
+    /// Tinta Office: whether the app looks for a new version at start ([`crate::tinta_updates`]).
+    #[serde(deserialize_with = "crate::tinta_updates::lenient")]
+    pub tinta_updates: crate::tinta_updates::UpdatePrefs,
 }
 
 impl Default for Prefs {
@@ -127,6 +130,7 @@ impl Default for Prefs {
             autocorrect: Default::default(),
             tinta_suggest: Default::default(),
             tinta_reports: Default::default(),
+            tinta_updates: Default::default(),
         }
     }
 }

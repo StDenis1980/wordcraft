@@ -151,11 +151,13 @@ fn language_name(code: &str) -> String {
 pub(crate) fn settings_section(app: &mut WordApp, ui: &mut egui::Ui) {
     let look = Look { tr: &tr, palette: palette(ui) };
     ui.add_space(8.0);
-    ui.heading(tr("Built-in assistant (experimental)"));
     if app.assist.assistant().is_none() {
+        ui.heading(tr("Built-in assistant"));
         note(ui, "The built-in assistant is not available in the web version.");
         return;
     }
+    // The section draws its own heading, "Built-in assistant": only the mark goes above it.
+    note(ui, "Experimental");
     // The page may be measured and drawn in one egui pass; the section's plain egui widgets would
     // claim the same ids twice, so each measuring call gets its own scope (as in `pane`).
     let call = scope_call(ui, &mut app.assist.settings_pass, &mut app.assist.settings_calls);

@@ -54,20 +54,24 @@ pub fn describe_changes(before: &Document, after: &Document, tr: &dyn Fn(&str) -
             changes.push(Change { summary: fill(tr("{n} more changes in the text"), &[("n", hidden)]), location: None });
         }
     } else if old_mid == 0 {
-        changes.push(Change {
-            summary: fill(tr("{n} paragraphs or tables added after block {p}"), &[("n", new_mid), ("p", prefix)]),
-            location: at(prefix),
-        });
+        // Blocks are numbered as in "Paragraph {n} changed"; a table counts as one block.
+        let template = match (new_mid, prefix) {
+            (1, 0) => "A paragraph or table added at the start",
+            (_, 0) => "{n} paragraphs or tables added at the start",
+            (1, _) => "A paragraph or table added after paragraph {p}",
+            _ => "{n} paragraphs or tables added after paragraph {p}",
+        };
+        changes.push(Change { summary: fill(tr(template), &[("n", new_mid), ("p", prefix)]), location: at(prefix) });
     } else if new_mid == 0 {
-        changes.push(Change {
-            summary: fill(tr("{n} paragraphs or tables removed from block {p}"), &[("n", old_mid), ("p", prefix + 1)]),
-            location: at(prefix.saturating_sub(1)),
-        });
+        let template = if old_mid == 1 { "Paragraph or table {p} removed" } else { "Paragraphs or tables {p} to {q} removed" };
+        changes.push(Change { summary: fill(tr(template), &[("p", prefix + 1), ("q", prefix + old_mid)]), location: at(prefix.saturating_sub(1)) });
     } else {
-        changes.push(Change {
-            summary: fill(tr("{n} blocks from block {p} replaced by {m}"), &[("n", old_mid), ("p", prefix + 1), ("m", new_mid)]),
-            location: at(prefix),
-        });
+        let template = match (old_mid, new_mid) {
+            (1, _) => "Paragraph or table {p} replaced by {m} paragraphs or tables",
+            (_, 1) => "Paragraphs or tables {p} to {q} replaced by one paragraph or table",
+            _ => "Paragraphs or tables {p} to {q} replaced by {m} paragraphs or tables",
+        };
+        changes.push(Change { summary: fill(tr(template), &[("p", prefix + 1), ("q", prefix + old_mid), ("m", new_mid)]), location: at(prefix) });
     }
     let mut rest_before = before.clone();
     rest_before.body = after.body.clone();
