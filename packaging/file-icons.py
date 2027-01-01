@@ -30,7 +30,7 @@ IVORY, INK = ti.IVORY, ti.INK
 TYPES = {
     "pdf": [("pdf", "")],
     "texto": [("docx", ""), ("doc", ""), ("docm", "M"), ("dotx", "T"), ("dotm", "TM"), ("dot", "T"),
-              ("odt", ""), ("rtf", ""), ("md", ""), ("txt", "")],
+              ("odt", ""), ("ott", "T"), ("rtf", ""), ("md", ""), ("txt", "")],
     "calculo": [("xlsx", ""), ("xlsm", "M"), ("xlsb", ""), ("ods", ""), ("csv", ""), ("tsv", "")],
     "presenta": [("pptx", ""), ("ppt", ""), ("potx", "T"), ("pot", "T"), ("ppsx", "S"), ("pps", "S"), ("deckcraft", "")],
     "correo": [("eml", ""), ("msg", ""), ("pst", ""), ("ics", ""), ("vcf", "")],

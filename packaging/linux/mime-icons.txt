@@ -8,5 +8,6 @@ dotm application-vnd.ms-word.template.macroEnabled.12
 doc application-msword
 dot application-msword-template
 odt application-vnd.oasis.opendocument.text
+ott application-vnd.oasis.opendocument.text-template
 rtf application-rtf
 md text-markdown

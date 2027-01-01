@@ -33,7 +33,7 @@ fn registered_name() -> String {
 }
 
 /// The types the button makes WordCraft the default for on Linux and BSD: Word documents and
-/// templates (also macro-enabled and legacy), RTF and ODT. The same set the Windows installer
+/// templates (also macro-enabled and legacy), RTF, ODT and OTT. The same set the Windows installer
 /// lists under WordCraft's Capabilities; Markdown is only offered under Open With, and plain
 /// text only on Windows and macOS (the `.desktop` file leaves it out, #4137).
 /// Every one is in the `.desktop` file's `MimeType=` (a test checks).
@@ -48,6 +48,7 @@ const WORD_MIME_TYPES: &[&str] = &[
     "application/rtf",                                                         // .rtf
     "text/rtf",                                                                // .rtf (older name)
     "application/vnd.oasis.opendocument.text",                                 // .odt
+    "application/vnd.oasis.opendocument.text-template",                        // .ott
 ];
 
 /// Who WordCraft is to the system: the name the MSI registers under `RegisteredApplications`, the
